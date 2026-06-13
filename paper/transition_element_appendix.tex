@@ -1,0 +1,92 @@
+\section{Optional Transition Element for Coupling to H8 Meshes}
+\label{app:transition_element}
+
+The trigonometric solid sector element has a different face-node pattern from a standard H8 element on faces where the angular interpolation is active. The angular end faces, $s=0$ and $s=1$, contain $2\times2$ nodes and can be connected directly to an H8 face. By contrast, the radial faces $r=0$ and $r=1$ and the top and bottom faces contain the three angular nodes $s=0,1/2,1$ and therefore have $3\times2$ nodes. This appendix records an optional transition element that connects such a six-node trigonometric face to a four-node bilinear H8 face.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.82\textwidth]{../output/transition_element/transition_element_geometry.pdf}
+  \caption{Conceptual transition element connecting a trigonometric face with three angular nodes to an H8-compatible face with two angular nodes.}
+  \label{fig:transition_element_geometry}
+\end{figure}
+
+\subsection{Two-Dimensional Prototype}
+
+Let $\xi$ denote the transition coordinate, with $\xi=0$ on the trigonometric edge and $\xi=1$ on the linear edge. The angular coordinate remains $0\leq s\leq1$. A five-node transition interpolation is
+\begin{equation}
+  h_b^{T}(\xi,s)=(1-\xi)\Psi_b(s),
+  \qquad b=1,2,3,
+\end{equation}
+on the trigonometric side, and
+\begin{equation}
+  h_4^{T}(\xi,s)=\xi(1-s),
+  \qquad
+  h_5^{T}(\xi,s)=\xi s,
+\end{equation}
+on the linear side. Since $\sum_{b=1}^{3}\Psi_b(s)=1$, the partition of unity follows as
+\begin{equation}
+  \sum_{A=1}^{5}h_A^{T}
+  =
+  (1-\xi)\sum_{b=1}^{3}\Psi_b(s)
+  +
+  \xi[(1-s)+s]
+  =
+  1 .
+\end{equation}
+Thus the transition interpolation blends a trigonometric edge with a linear edge without introducing hanging-node constraints.
+
+\subsection{Ten-Node Solid Transition}
+
+The three-dimensional transition element is obtained by tensor product with the axial functions
+\begin{equation}
+  M_1(t)=1-t,\qquad M_2(t)=t .
+\end{equation}
+The six shape functions associated with the trigonometric face are
+\begin{equation}
+  h_{bc}^{T10}(\xi,s,t)
+  =
+  (1-\xi)\Psi_b(s)M_c(t),
+  \qquad b=1,2,3,\quad c=1,2,
+\end{equation}
+and the four shape functions associated with the H8-compatible linear face are
+\begin{equation}
+  \widehat{h}_{ac}^{T10}(\xi,s,t)
+  =
+  \xi L_a(s)M_c(t),
+  \qquad a=1,2,\quad c=1,2,
+\end{equation}
+where $L_1(s)=1-s$ and $L_2(s)=s$. The element has ten nodes in total. On the $\xi=0$ face it reduces to the six-node trigonometric face interpolation, while on the $\xi=1$ face it reduces to a four-node bilinear face interpolation compatible with H8.
+
+The transition element is used isoparametrically:
+\begin{equation}
+  \mathbf{x}(\xi,s,t)=\sum_A h_A^{T10}(\xi,s,t)\mathbf{x}_A,
+  \qquad
+  \mathbf{u}(\xi,s,t)=\sum_A h_A^{T10}(\xi,s,t)\mathbf{u}_A .
+\end{equation}
+Therefore, if the nodal displacements are sampled from a Cartesian affine field,
+\begin{equation}
+  \mathbf{u}_A=\mathbf{A}\mathbf{x}_A+\mathbf{b},
+\end{equation}
+the interpolated displacement satisfies
+\begin{equation}
+  \mathbf{u}(\xi,s,t)
+  =
+  \mathbf{A}\mathbf{x}(\xi,s,t)+\mathbf{b},
+\end{equation}
+because of partition of unity and the use of the same basis for geometry and displacement interpolation. This is the reason the transition element is preferable to a simple mid-node constraint such as setting the trigonometric mid-node displacement to the average of the two end-node displacements. Such a constraint is easy to impose but does not make the trigonometric and bilinear face fields identical over the full interface.
+
+\subsection{Diagnostic Check}
+
+Table~\ref{tab:transition10_diagnostics} summarizes a diagnostic check of the ten-node transition element. The transition face is matched to a quarter-annular trigonometric sector face, and the opposite face is matched to a straight H8 face. The table reports the partition and nodal interpolation errors, the minimum Jacobian determinant in the transition element, the normalized rigid translation and rotation energies, the transition-element affine-patch error, and a mixed patch error computed over a trig12--transition10--H8 assembly under a Cartesian affine displacement field.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Diagnostic checks for the optional ten-node transition element.}
+  \label{tab:transition10_diagnostics}
+  \scriptsize
+  \resizebox{\textwidth}{!}{%
+    \input{../output/transition_element/transition10_diagnostics_table.tex}
+  }
+\end{table}
+
+The errors remain at round-off level for this diagnostic patch. This result supports the feasibility of conforming coupling between a trigonometric sector region and a standard H8 region. A full meshing strategy with transition layers, mesh-quality criteria, and production benchmark studies is left as an implementation extension rather than a main claim of this paper.

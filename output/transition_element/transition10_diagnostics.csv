@@ -1,0 +1,2 @@
+case,partition_error,nodal_error,min_detJ,translation_energy,rotation_energy,transition_patch_error,mixed_patch_error
+transition10,2.220446049250313e-16,0.0,0.20148930903821696,1.0760481483114893e-16,5.5418612849855947e-17,9.987154112373059e-16,4.360733510472899e-16

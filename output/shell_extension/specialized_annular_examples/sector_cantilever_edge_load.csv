@@ -1,0 +1,2 @@
+case,angle_degrees,radial_divisions,angular_divisions,dof,loaded_edge_mean_w,loaded_edge_max_w,loaded_edge_min_w
+sector cantilever edge load,105.00000000000001,6,28,1995,0.08507510925177254,0.10924879456117428,0.0605123747144579

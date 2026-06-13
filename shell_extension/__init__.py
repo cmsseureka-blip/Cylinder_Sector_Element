@@ -1,0 +1,53 @@
+"""Prototype shell extension built beside the main plate_element package."""
+
+from .annular_trig_shell import (
+    AnnularSectorTrigShellGeometry,
+    MindlinShellMaterial,
+    ShellBMatrices,
+    ShellResultants,
+    ShellStrains,
+    annular_sector_trig_shell_B_matrices,
+    annular_sector_trig_shell_mesh,
+    annular_sector_trig_shell_resultants,
+    annular_sector_trig_shell_shape_functions,
+    annular_sector_trig_shell_stiffness,
+    annular_sector_trig_shell_strains,
+    assemble_shell_stiffness,
+    shell_element_results,
+    transverse_pressure_load,
+    variable_transverse_pressure_load,
+)
+from .q4_flat_shell import (
+    Q4_FLAT_SHELL_ELEMENT_TYPE,
+    assemble_q4_flat_shell_stiffness,
+    q4_flat_shell_B_matrices,
+    q4_flat_shell_mesh,
+    q4_flat_shell_stiffness,
+    q4_flat_shell_strains,
+    q4_transverse_pressure_load,
+)
+
+__all__ = [
+    "AnnularSectorTrigShellGeometry",
+    "MindlinShellMaterial",
+    "ShellBMatrices",
+    "ShellResultants",
+    "ShellStrains",
+    "annular_sector_trig_shell_B_matrices",
+    "annular_sector_trig_shell_mesh",
+    "annular_sector_trig_shell_resultants",
+    "annular_sector_trig_shell_shape_functions",
+    "annular_sector_trig_shell_stiffness",
+    "annular_sector_trig_shell_strains",
+    "assemble_shell_stiffness",
+    "shell_element_results",
+    "transverse_pressure_load",
+    "variable_transverse_pressure_load",
+    "Q4_FLAT_SHELL_ELEMENT_TYPE",
+    "assemble_q4_flat_shell_stiffness",
+    "q4_flat_shell_B_matrices",
+    "q4_flat_shell_mesh",
+    "q4_flat_shell_stiffness",
+    "q4_flat_shell_strains",
+    "q4_transverse_pressure_load",
+]

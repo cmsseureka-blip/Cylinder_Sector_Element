@@ -1,0 +1,90 @@
+\section{Auxiliary Center-Filled Collapsed Sector Cell}
+\label{app:center_filled_cell}
+
+The formulation in the main text is restricted to annular sectors with $R_i>0$. If a disk-like region containing the cylinder axis must be meshed, the annular sector element should not be used as the limiting case $R_i\rightarrow0$. A separate collapsed-coordinate sector cell may instead be used as an auxiliary mesh-filling option. This auxiliary cell is not patch-consistent in the same sense as the trigonometric annular sector element and is not used in the benchmark examples of the present study.
+
+\subsection{Two-Dimensional Collapsed Sector Cell}
+
+The two-dimensional collapsed sector cell has one node at the sector center and two nodes on the circular arc. It is defined over the same natural coordinate range $0\leq r\leq1$ and $0\leq s\leq1$, but the natural edge $r=0$ is collapsed to a point. The shape functions are
+\begin{equation}
+  h_1=1-r, \qquad
+  h_2=r(1-s), \qquad
+  h_3=rs .
+  \label{eq:three_node_sector_shape_functions}
+\end{equation}
+The mapping is
+\begin{equation}
+  R(r)=R_o r, \qquad
+  \theta(s)=\theta_s+\phi s ,
+\end{equation}
+and the Jacobian determinant is
+\begin{equation}
+  \det\mathbf{J}=R_o^2\phi r .
+  \label{eq:three_node_sector_jacobian}
+\end{equation}
+The coordinate mapping is singular at the collapsed center point. In the numerical implementation, quadrature points are placed strictly inside the natural domain, so the singular point at $r=0$ is not sampled directly and the area measure remains integrable.
+
+\subsection{Six-Node Cylindrical Extension}
+
+The axial extension of the collapsed sector cell gives a six-node cylindrical sector solid. The node ordering is shown in Table~\ref{tab:six_node_collapsed_order}. The center nodes are independent of $s$ in the physical mapping because the line $r=0$ collapses to the cylinder axis.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Node ordering of the six-node collapsed cylindrical sector solid.}
+  \label{tab:six_node_collapsed_order}
+  \begin{tabular}{c c c c c}
+    \hline
+    Node & $r$ & $s$ & $t$ & Physical location \\
+    \hline
+    1 & 0 & arbitrary & 0 & center axis, bottom \\
+    2 & 1 & 0 & 0 & arc start, bottom \\
+    3 & 1 & 1 & 0 & arc end, bottom \\
+    4 & 0 & arbitrary & 1 & center axis, top \\
+    5 & 1 & 0 & 1 & arc start, top \\
+    6 & 1 & 1 & 1 & arc end, top \\
+    \hline
+  \end{tabular}
+\end{table}
+
+The six shape functions are
+\begin{equation}
+\begin{aligned}
+  h_1 &= (1-r)(1-t), &
+  h_2 &= r(1-s)(1-t), &
+  h_3 &= rs(1-t), \\
+  h_4 &= (1-r)t, &
+  h_5 &= r(1-s)t, &
+  h_6 &= rst .
+\end{aligned}
+  \label{eq:six_node_collapsed_shape_functions}
+\end{equation}
+The cylindrical mapping is
+\begin{equation}
+  R(r)=R_o r, \qquad
+  \theta(s)=\theta_s+\phi s, \qquad
+  L_z=z_t-z_b, \qquad
+  z(t)=z_b+L_z t ,
+\end{equation}
+with Jacobian determinant
+\begin{equation}
+  J=R_o^2\phi L_z r .
+  \label{eq:six_node_collapsed_jacobian}
+\end{equation}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.84\textwidth]{../output/center_sector_mesh_demo.pdf}
+  \caption{Center-filled collapsed sector mesh in two dimensions and its six-node cylindrical sector solid extension.}
+  \label{fig:center_sector_mesh_demo}
+\end{figure}
+
+\subsection{Diagnostic Checks}
+
+Table~\ref{tab:center_cell_diagnostics} summarizes basic diagnostic checks for the optional collapsed cells. The area and volume measures are recovered to numerical precision and rigid translations have negligible strain energy. However, these auxiliary collapsed cells use the simpler linear angular interpolation in Eq.~\eqref{eq:three_node_sector_shape_functions}; unlike the trigonometric annular sector element in the main text, they do not exactly reproduce Cartesian rigid rotations or a general constant-strain patch. They are therefore introduced only as mesh-filling cells near the center axis, not as independently validated general-purpose finite elements.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Diagnostic checks for the auxiliary center-filled collapsed cells.}
+  \label{tab:center_cell_diagnostics}
+  \input{../output/center_cell_diagnostics_table.tex}
+\end{table}

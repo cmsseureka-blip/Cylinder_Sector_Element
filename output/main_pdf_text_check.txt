@@ -1,0 +1,3878 @@
+A Coordinate-Reproducing Trigonometric Sector Solid Element for
+Cylindrical Stress Analysis
+Author Name
+
+Abstract
+This paper presents a trigonometric natural-coordinate sector element for cylindrical and
+annular solid stress analysis. The motivation is that a standard low-order polynomial interpolation in the angular natural coordinate does not exactly represent the Cartesian coordinate
+functions associated with circular geometry. As a result, a low-order exact-geometry sector
+formulation can represent rigid translations but may fail Cartesian rigid rotations and constantstrain patch diagnostics. To address this mismatch, a three-point trigonometric angular basis
+is introduced in the natural coordinate direction associated with the circumferential angle. The
+construction is first presented as a six-node two-dimensional annular sector plate element, where
+the basis is shown to reproduce the constant function, cos θ, and sin θ exactly over each sector. A twelve-node three-dimensional solid extension is then obtained by tensor product with
+a linear axial interpolation. Because the interpolation contains 1, x, y, and z over the exact circular annular sector, Cartesian affine displacement fields are represented exactly. An
+angular-basis ablation shows that the improvement is not obtained merely by adding a midangle node: a twelve-node exact-geometry sector using a quadratic polynomial angular basis
+still has only three zero-energy modes and finite rigid-rotation and patch errors. Diagnostic
+tests show that the twelve-node trigonometric solid sector element has six zero-energy rigidbody modes, reproduces Cartesian rigid rotations to numerical precision, and passes single- and
+multi-element Cartesian constant-strain patch tests to round-off accuracy. In the Lame thickcylinder benchmark, the element strongly reduces the angular discretization error and gives
+stress errors of order 10−4 with a single circumferential sector when twelve radial divisions are
+used. A radial-quadratic eighteen-node extension, denoted by trig18, is then used to separate angular reproduction error from radial interpolation saturation; in the same benchmark it reduces
+the volume-integrated stress and energy-norm errors to values comparable to H20 for matched
+radial node lines. Volume-integrated stress errors, a finite-length end-effect benchmark, and a
+self-equilibrated non-axisymmetric pressure-patch assessment further support the formulation
+for constrained cylindrical stress analysis. The formulation is not a general-purpose replacement
+for arbitrary hexahedral meshes; rather, it is a geometry-fitted trigonometric sector element intended for circular annular sector domains where circular geometry and radial pressure loading
+are central to the analysis.
+
+1
+
+Introduction
+
+The finite element method is a central computational tool for solid and structural mechanics.
+Low-order displacement-based elements remain attractive because they are simple, computationally
+inexpensive, and compatible with standard three-dimensional constitutive laws. Their performance,
+however, depends strongly on the relationship between the approximation space and the geometry
+being modeled. This issue is especially visible in cylindrical and annular structures, where the
+physical domain is naturally described by a radius and an angle, while standard finite element
+interpolations are usually constructed in Cartesian or polynomial natural coordinates.
+
+1
+
+Thick-walled cylinders, pressure vessels, pipes, rotating machinery, and cylindrical mechanical
+components often exhibit stress fields dominated by radial and circumferential variation. The classical Lame solution shows that the stress field varies nonlinearly through the wall thickness and that
+the boundary pressure acts in the radial direction on a circular surface. Experimental and numerical
+studies of cylindrical tubes under pressure further illustrate the importance of accurate geometric
+and stress representation in cylindrical structures [1]. In conventional analyses, such domains are
+commonly meshed using quadrilateral or hexahedral elements. Linear elements approximate circular boundaries by straight segments unless many elements are used around the circumference.
+Quadratic elements improve this representation but introduce more nodes and degrees of freedom.
+These observations lead to a more specific finite element question: even if the circular boundary
+is represented exactly, does the displacement interpolation contain the kinematic fields required by
+that geometry? This question connects the present sector formulation to the broader literature on
+improving low-order element behavior. Reduced and selective integration, hourglass stabilization,
+hybrid assumed-stress methods, enhanced assumed-strain methods, and incompatible-mode formulations modify the strain or stress approximation to improve robustness [2–8]. MITC and related
+assumed-strain formulations have also been used to construct reliable low-order solid, shell, and
+solid-shell elements [9–15]. The patch test has become a standard diagnostic for assessing whether
+a nonstandard element can reproduce rigid-body modes and constant strain states [16, 17]. Recent
+self-updated finite element studies likewise emphasize kinematic-mode decomposition, patch tests,
+and zero-energy mode tests as a clear way to diagnose and improve low-order element behavior
+[18, 19]. The present work does not update the stiffness matrix iteratively and does not introduce assumed modal strains; instead, it follows the same diagnostic discipline while changing the
+interpolation space so that the missing circular coordinate functions are represented exactly. Enriched formulations based on interpolation covers or partition-of-unity ideas provide another way
+to improve approximation spaces without simply increasing mesh density [20–24].
+Another line of development focuses on curved geometry. Curved isoparametric elements were
+introduced to model prescribed curved boundaries more accurately [25]. Isogeometric analysis and
+NURBS-enhanced finite element methods further demonstrate the value of exact or CAD-consistent
+geometry representation [26–28]. Sector and annular sector elements have also been studied in plate
+bending, vibration, and curved-structure analysis. Olson and Lindberg introduced annular and
+circular sector finite elements for plate bending [29], and Houmat developed a three-dimensional
+hierarchical annular-sector finite element for free vibration analysis of annular sector plates [30].
+More recently, Khiouani, Belounar, and Houhou proposed an eight-node three-dimensional sector
+element based on strain assumptions for circular curved structures [31]. Trigonometric functions
+have also been used in circular arch elements to reflect curved structural kinematics [32]. These
+studies demonstrate the usefulness of geometry-adapted approximation spaces. The present work
+differs in that the angular interpolation is constructed specifically to reproduce 1, cos θ, and sin θ, so
+that the same natural-coordinate basis reproduces the circular Cartesian coordinates and restores
+rigid-body and constant-strain patch consistency in a translational solid sector element.
+A direct cylindrical-coordinate mapping can describe an annular sector exactly through
+R(r) = Ri + (Ro − Ri )r,
+
+θ(s) = θs + ϕs.
+
+(1)
+
+If the displacement field is interpolated by ordinary bilinear or trilinear functions in the angular
+natural coordinate s, the geometry and displacement spaces are not fully compatible. The Cartesian
+coordinate functions of a circular sector contain cos θ(s) and sin θ(s), which are not reproduced by a
+linear polynomial in s. Consequently, a low-order exact-geometry sector formulation may represent
+rigid translations but still fail Cartesian rigid rotations and a general constant-strain patch. This
+2
+
+limitation is not merely a numerical detail; it affects how strongly such a formulation can be
+presented as a finite element rather than as a specialized cylindrical stress-analysis approximation.
+The objective of this paper is to develop a patch-consistent trigonometric natural-coordinate
+sector element for cylindrical stress analysis. The key idea is to replace the two-node linear angular
+interpolation by a three-node trigonometric angular basis. The angular basis is constructed so that
+1,
+
+cos θ(s),
+
+sin θ(s)
+
+(2)
+
+are reproduced exactly over each sector. The idea is first developed as a six-node two-dimensional
+annular sector plate element. The three-dimensional solid is then obtained by a linear axial extension, giving a twelve-node solid sector element. The element uses only translational nodal degrees
+of freedom, and no assumed-strain field, enrichment degree of freedom, shell director, or static
+condensation procedure is introduced. A limited homothetic elliptic-sector extension is recorded
+separately in an appendix as a geometry note, not as part of the main circular-cylinder validation.
+The main contributions of the paper are as follows. First, a trigonometric angular interpolation
+is formulated directly in the natural coordinate s, so the standard natural-coordinate finite element
+structure is retained. Second, the interpolation is constructed to reproduce the circular Cartesian
+coordinate functions, making the link between coordinate reproduction and affine completeness
+explicit. Third, the idea is introduced in a six-node annular sector plate prototype, where the
+geometry-compatible angular interpolation can be seen most clearly, and then extended to a twelvenode solid sector element for three-dimensional linear elasticity and consistent internal pressure
+loading on the inner cylindrical surface. Fourth, the affine completeness of the circular sector
+interpolation is checked by rigid-body and Cartesian patch diagnostics. Fifth, an angular-basis
+ablation is used to show that the improvement is not merely due to adding a mid-angle node;
+a twelve-node exact-geometry sector with a quadratic polynomial angular basis still lacks exact
+circular-coordinate reproduction. Finally, the resulting solid formulation is compared with the
+earlier eight-node geometry-fitted sector baseline, the standard H8 element, and the H20 element
+in thick-cylinder benchmarks, and a radial-quadratic trigonometric extension is used diagnostically
+to separate angular reproduction error from radial interpolation saturation.
+The proposed element is still specialized. It is intended for annular and cylindrical sector
+domains whose geometry and loading are naturally circular. It is not proposed as a replacement for
+arbitrary distorted hexahedral meshes, nor does it address shell-type bending-dominated behavior.
+Instead, the goal is more specific: to obtain an exact-circular-geometry solid sector element that
+keeps the simplicity of translational degrees of freedom while satisfying the rigid-body and constantstrain diagnostics that the lower-order geometry-fitted baseline does not satisfy.
+The remainder of this paper is organized as follows. Section 2 gives the element formulation in a
+geometry-first order: circular sector geometry, trigonometric angular interpolation, exact circularcoordinate reproduction, displacement interpolation and consistency, affine completeness, the sixnode sector prototype, the twelve-node solid extension, the radial-quadratic trig18 extension, the
+Jacobian and strain-displacement matrix, stiffness matrix, pressure loading, and scope limitations.
+Section 3 summarizes the fundamental properties, including partition of unity, completeness, rigidbody diagnostics, Cartesian constant-strain patch tests, angular-basis ablation, and quadrature
+sensitivity. Section 4 reports the numerical examples: the Lame thick-cylinder benchmark, volumeintegrated stress errors, radial and radial-quadratic refinement checks, a finite-length end-effect
+benchmark, and a self-equilibrated non-axisymmetric pressure-patch assessment. Section 5 gives
+conclusions and future work. Appendix A summarizes a non-patch-consistent auxiliary center-filled
+collapsed sector cell, Appendix B records shell-type benchmark feasibility observations, Appendix C
+gives a diagnostic transition element for coupling trigonometric sector faces to H8-compatible faces,
+and Appendix D gives the optional homothetic elliptic-sector extension.
+3
+
+2
+
+Element Formulation
+
+This section presents the formulation in a geometry-first order. The circular sector domain and its
+natural coordinates are defined first, because the proposed interpolation is constructed from the
+functions required by that geometry. The trigonometric angular basis and the circular-coordinate
+reproduction property are then introduced, followed by the displacement interpolation, affine completeness, element shape functions, Jacobian, strain-displacement matrix, stiffness matrix, and
+pressure loading. The notation follows common displacement-based finite element convention: bold
+lowercase symbols denote vectors, bold uppercase symbols denote matrices, and subscript e denotes
+element-level quantities. The two-dimensional natural coordinates are denoted by (r, s), with
+0 ≤ r ≤ 1,
+
+0 ≤ s ≤ 1.
+
+(3)
+
+The solid extension adds the axial natural coordinate t, with 0 ≤ t ≤ 1. The physical cylindrical
+coordinates are denoted by (R, θ, z), where R is the physical radius. Engineering shear strains are
+used in the strain vector.
+
+2.1
+
+Circular Sector Geometry
+
+For a two-dimensional annular sector plate with inner radius Ri , outer radius Ro , starting angle θs ,
+and ending angle θe , define
+ϕ = θe − θs ,
+hR = Ro − Ri .
+(4)
+The exact polar mapping is
+R(r) = Ri + hR r,
+
+θ(s) = θs + ϕs.
+
+(5)
+
+y = yc + R(r) sin θ(s).
+
+(6)
+
+The in-plane Cartesian coordinates are therefore
+x = xc + R(r) cos θ(s),
+
+The angular layout and its geometric interpretation are illustrated in Fig. 1. The key change from
+the lower-order sector baseline is the additional angular node at s = 1/2, introduced to make the
+angular interpolation reproduce the circular coordinate functions needed by the physical geometry.
+A four-node plate sector baseline, or its eight-node solid extension, can use the exact mapping
+in Eq. (6) together with bilinear or trilinear displacement interpolation. However, the Cartesian
+coordinate functions contain cos θ(s) and sin θ(s), which are not contained in a two-node linear
+polynomial interpolation in s. This mismatch explains why the lower-order baseline can preserve
+rigid translations but does not exactly preserve Cartesian rigid rotations or a general Cartesian
+constant-strain patch. The present formulation removes this mismatch at the interpolation level
+by introducing a trigonometric angular basis in the natural coordinate s; the solid element is then
+obtained by axial tensor-product extension.
+
+2.2
+
+Trigonometric Angular Interpolation
+
+The angular direction is represented by three nodes,
+s1 = 0,
+
+1
+s2 = ,
+2
+
+s3 = 1,
+
+(7)
+
+corresponding to
+θ1 = θs ,
+
+θ2 = θs +
+4
+
+ϕ
+,
+2
+
+θ3 = θe .
+
+(8)
+
+(a) Conventional sector
+
+(b) Proposed sector
+
+s=1
+
+(c) Geometry interpretation
+
+s=1
+
+reproduce 1, cos θ, sin θ
+so the circular coordinates
+are represented exactly
+
+s = 1/2
+
+y = Rsin θ
+
+s = 1/2
+
+mid-angle node
+
+linear in s
+2 angular nodes
+
+θ
+
+3 angular nodes
+s=0
+
+s=0
+
+x = Rcos θ
+
+Figure 1: Motivation for the trigonometric sector interpolation. A conventional two-node angular
+sector is linear in the natural angular coordinate, whereas the proposed sector introduces a midangle node so that the angular interpolation can reproduce the circular coordinate functions 1,
+cos θ, and sin θ.
+Let
+
+
+
+1
+α(s) = ϕ s −
+,
+2
+
+a=
+
+ϕ
+.
+2
+
+The three trigonometric angular functions are defined as
+
+
+1 1 − cos α sin α
+Ψ1 (s) =
+−
+,
+2 1 − cos a
+sin a
+cos α − cos a
+Ψ2 (s) =
+,
+1 − cos a
+
+1 1 − cos α sin α
++
+.
+Ψ3 (s) =
+2 1 − cos a
+sin a
+
+(9)
+
+(10)
+
+In the implementation, the terms involving 1 − cos a and 1 − cos α are evaluated using the half-angle
+identity
+x
+1 − cos x = 2 sin2
+(11)
+2
+to reduce cancellation for small sector angles. This does not change the analytical definition of
+the interpolation, but it improves the numerical evaluation of the basis when ϕ is small. These
+functions satisfy the nodal interpolation property
+Ψb (sc ) = δbc ,
+
+(12)
+
+the partition of unity condition
+3
+X
+
+Ψb (s) = 1,
+
+(13)
+
+b=1
+
+and are not a polynomial Lagrange basis in the angular coordinate. They are instead geometryaware interpolation functions defined so that the angular part of the circular Cartesian coordinates
+can be represented exactly.
+
+5
+
+2.3
+
+Exact Circular Coordinate Reproduction
+
+The central property of the trigonometric basis is exact reproduction of the circular coordinate
+functions. For the boundary and interior points of the sector, the Cartesian coordinates contain
+x = xc + R cos θ,
+
+y = yc + R sin θ.
+
+(14)
+
+A polynomial angular interpolation in s approximates these functions but does not contain them
+exactly. The trigonometric basis instead satisfies
+3
+X
+
+3
+X
+
+Ψb (s) cos θb = cos θ(s),
+
+b=1
+
+Ψb (s) sin θb = sin θ(s).
+
+(15)
+
+b=1
+
+Equivalently, the functions in Eq. (10) are the solution of
+
+  
+
+1
+1
+1
+Ψ1
+1
+cos θ1 cos θ2 cos θ3  Ψ2  = cos θ(s) .
+sin θ1 sin θ2 sin θ3
+Ψ3
+sin θ(s)
+
+(16)
+
+Thus the interpolation space contains the angular functions required by the exact circular geometry.
+In the angular-basis ablation in Section 3, the circular reproduction error is finite for the linear and
+quadratic polynomial angular bases but is at round-off level for the trigonometric basis.
+
+coordinate function
+
+1.0
+0.8
+
+(a) Linear angular basis
+
+(b) Quadratic angular basis
+
+(c) Trigonometric basis
+
+FAIL
+
+IMPROVES
+
+EXACT
+
+ecirc = 2.1e − 01
+
+ecirc = 2.4e − 02
+
+ecirc = 3.3e − 16
+
+0.6
+0.4
+0.2
+
+exact cos θ
+
+0.0
+0
+
+π/4
+
+π/2
+
+π/4
+
+0
+
+θ [rad]
+
+π/2
+
+0
+
+θ [rad]
+
+π/4
+
+reproduced
+exact sin θ
+
+π/2
+
+θ [rad]
+
+Figure 2: Circular-coordinate reproduction over the physical angle θ. A linear angular interpolation
+fails to reproduce cos θ and sin θ, a quadratic polynomial angular interpolation reduces but does not
+remove the mismatch, and the trigonometric basis reproduces both circular coordinate functions
+to round-off accuracy.
+
+2.4
+
+Displacement Interpolation and Consistency Requirement
+
+Consider an element e with natural coordinate vector
+
+T
+q= r s t .
+
+(17)
+
+For a displacement-based finite element, the geometry and displacement fields are interpolated as
+xh (q) =
+
+ne
+X
+
+uh (q) =
+
+NA (q)xA ,
+
+A=1
+
+ne
+X
+A=1
+
+6
+
+NA (q)uA ,
+
+(18)
+
+(a) Rotation field
+
+(b) Required angular functions
+
+u = ω ez × x
+
+rigid rotation
+
+normalized displacement
+
+1.0
+
+(c) Consistency requirement
+
+ux/(ωR) = −sin θ
+uy/(ωR) = cos θ
+
+Rigid rotation
+
+linear endpoint fit
+
+0.5
+needs x, y reproduction
+0.0
+needs cos θ, sin θ
+−0.5
+trigonometric basis passes
+−1.0
+0.0
+
+0.2
+
+0.4
+
+0.6
+
+0.8
+
+1.0
+
+s
+
+Figure 3: Why rigid rotation requires the circular coordinate functions. For an infinitesimal rotation about the z-axis, ux = −ωy = −ωR sin θ and uy = ωx = ωR cos θ. A polynomial angular
+interpolation that does not contain sin θ and cos θ cannot exactly represent this rigid-body mode
+on a circular sector.
+where NA is the shape function associated with node A, xA is the nodal position vector, uA is
+the nodal displacement vector, and ne is the number of element nodes. The element displacement
+vector is
+
+T
+de = uT1 uT2 · · · uTne .
+(19)
+The infinitesimal strain-displacement relation has the standard form
+εh = Bde ,
+
+(20)
+
+and the element stiffness matrix is
+Z
+Z
+T
+B DB dΩ =
+BT (q)DB(q)J(q) dΩ̂,
+Ke =
+
+(21)
+
+Ω̂
+
+Ωe
+
+where Ω̂ is the natural-coordinate domain, J = det(∂x/∂q), and D is the material matrix.
+For a geometry-fitted element, the central consistency issue is whether the same interpolation
+space contains the Cartesian affine fields associated with rigid-body motion and constant strain.
+This requirement can be written as the coordinate-reproduction conditions
+ne
+X
+A=1
+
+NA = 1,
+
+ne
+X
+
+ne
+X
+
+NA xA = x,
+
+A=1
+
+NA yA = y,
+
+A=1
+
+ne
+X
+
+NA zA = z.
+
+(22)
+
+A=1
+
+If Eq. (22) holds and the same functions are used for geometry and displacement, nodal values
+sampled from any Cartesian affine displacement field
+ua (x) = Ax + b
+
+(23)
+
+are reproduced exactly inside the element. In the terminology of low-order element assessment,
+this is the interpolation-level condition behind exact rigid-body modes and constant-strain patch
+behavior; the zero-energy mode count is then checked separately as a diagnostic property. The
+preceding construction is designed precisely to make Eq. (22) hold on the exact circular sector.
+7
+
+2.5
+
+Affine Completeness
+
+Proposition 1 (Affine completeness over a circular sector). If the angular interpolation
+reproduces 1, cos θ, and sin θ, then the tensor-product interpolation contains 1, x, y, and z over
+the circular sector. Therefore any Cartesian affine displacement field is represented exactly.
+Proof. For the tensor-product shape functions used in the solid sector, the angular functions
+reproduce 1, cos θ, and sin θ, and the radial and axial factors are linear. Hence the three-dimensional
+shape functions satisfy
+12
+X
+A=1
+
+NA = 1,
+
+12
+X
+
+NA xA = x(r, s, t),
+
+A=1
+
+12
+X
+
+NA yA = y(r, s, t),
+
+A=1
+
+12
+X
+
+NA zA = z(r, s, t). (24)
+
+A=1
+
+Thus the scalar functions 1, x, y, and z are contained in the interpolation space over the exact
+annular sector geometry. Consider a Cartesian affine displacement field
+ua (x) = Ax + b,
+
+(25)
+
+where A is a constant 3 × 3 matrix and b is a constant vector. If the nodal displacements are
+assigned as
+uA = AxA + b,
+(26)
+then the interpolated displacement is
+12
+X
+A=1
+
+NA uA = A
+
+12
+X
+
+NA xA + b
+
+A=1
+
+12
+X
+
+NA = Ax(r, s, t) + b.
+
+(27)
+
+A=1
+
+Therefore Cartesian rigid translations, infinitesimal rigid rotations, and constant Cartesian strain
+fields are exactly represented. Rigid translations correspond to A = 0, infinitesimal rigid rotations
+to skew-symmetric A, and constant strain states to the symmetric part of A.
+□
+
+2.6
+
+Six-Node Sector Prototype
+
+Let
+L1 (r) = 1 − r,
+
+L2 (r) = r
+
+(28)
+
+be the radial interpolation functions. The two-dimensional annular sector shape functions are
+Nab (r, s) = La (r)Ψb (s),
+
+a = 1, 2,
+
+b = 1, 2, 3.
+
+(29)
+
+With the node ordering
+(1, 2, 3, 4, 5, 6) = [(Ri , θ1 ), (Ro , θ1 ), (Ri , θ2 ), (Ro , θ2 ), (Ri , θ3 ), (Ro , θ3 )] ,
+
+(30)
+
+the Cartesian coordinates can be interpolated from the physical nodal coordinates as
+x(r, s) =
+
+6
+X
+
+NA (r, s)xA .
+
+(31)
+
+A=1
+
+Using Eq. (15), this interpolation gives exactly
+x(r, s) = xc + R(r) cos θ(s),
+
+y(r, s) = yc + R(r) sin θ(s).
+8
+
+(32)
+
+Proposition 1
+circular-coordinate reproduction implies finite-element completeness checks
+
+Coordinate reproduction
+
+1, cos θ, sin θ
+
+Cartesian coordinates contained
+
+x, y, z
+
+Affine displacement field
+
+u = Ax + b
+
+rigid rotation
+
+constant strain
+
+patch consistency
+
+Figure 4: Proposition-level logic of the formulation. Exact reproduction of 1, cos θ, and sin θ implies
+exact reproduction of x, y, and z on the circular sector; this places {1, x, y, z} in the interpolation
+space, so Cartesian affine displacement fields include rigid rotations and constant-strain patches.
+Therefore, the same shape functions that interpolate the displacement field also reproduce the
+circular geometry.
+For the in-plane plate problem, the nodal displacement vector is
+
+T
+uA = uA vA ,
+
+(33)
+
+and the displacement interpolation is
+u(r, s) =
+
+6
+X
+
+NA (r, s)uA .
+
+(34)
+
+A=1
+
+The in-plane engineering strain vector is
+
+T
+εp = εxx εyy γxy = Bp de,p ,
+
+(35)
+
+
+T
+de,p = u1 v1 · · · u6 v6 .
+
+(36)
+
+The two-dimensional strain-displacement matrix is assembled as
+
+
+Bp = Bp1 Bp2 · · · Bp6 ,
+
+(37)
+
+where
+
+with
+
+
+
+NA,x
+0
+NA,y  .
+BpA =  0
+NA,y NA,x
+
+9
+
+(38)
+
+(a) proposed8 rigid rotation
+fails
+rigid rotation
+
+(b) trig12 rigid rotation
+passes
+rigid rotation
+
+Ebrot = 3.4e − 03
+
+(c) proposed8 constant strain
+
+Ebrot = 1.1e − 17
+
+(d) trig12 constant strain
+1.41788 × 10−10
+
+fails
+patch
+
+passes
+patch
+
+epatch = 2.0e − 01
+
+epatch = 1.0e − 16
+
+relative strain error
+
+1.00035 × 10−5
+
+Figure 5: Patch consistency recovery. The lower-order exact-geometry sector baseline fails the
+Cartesian rigid-rotation and constant-strain diagnostics, whereas the trigonometric twelve-node
+sector passes both checks to numerical precision.
+
+10
+
+For plane-stress elasticity,
+
+
+
+0
+E
+0 
+Dp =
+.
+2
+1−ν
+1−ν
+0 0
+2
+For a plate thickness hp , the two-dimensional element stiffness matrix is
+Z 1Z 1
+BTp (r, s)Dp Bp (r, s)hR ϕR(r) dr ds.
+Ke,p = hp
+1 ν
+ν 1
+
+
+0
+
+(39)
+
+(40)
+
+0
+
+This plate element is the conceptual prototype of the formulation. It shows the geometry-compatible
+angular interpolation before the additional axial coordinate, three-dimensional strain vector, and
+pressure surface integration are introduced.
+
+2.7
+
+Twelve-Node Solid Extension
+
+The three-dimensional solid is obtained by adding the linear axial coordinate to the plate prototype.
+Let zb and zt be the bottom and top coordinates and let
+hz = zt − zb ,
+
+z(t) = zb + hz t.
+
+(41)
+
+The full solid mapping is therefore
+x = xc + R(r) cos θ(s),
+
+y = yc + R(r) sin θ(s),
+
+z = zb + hz t.
+
+(42)
+
+The axial interpolation functions are
+M1 (t) = 1 − t,
+
+M2 (t) = t.
+
+(43)
+
+The twelve shape functions are
+Nabc (r, s, t) = La (r)Ψb (s)Mc (t),
+
+a = 1, 2,
+
+b = 1, 2, 3,
+
+c = 1, 2.
+
+(44)
+
+The node ordering is given in Table 1. Nodes 1–6 are located on the bottom face and nodes 7–12
+are located on the top face.
+A radial-quadratic extension is also used in the convergence assessment to check whether the
+nearly flat angular-refinement curves of the twelve-node element are caused by radial interpolation
+saturation. Let
+
+
+
+
+1
+1
+Q1 (r) = 2 r −
+(r − 1),
+Q2 (r) = 4r(1 − r),
+Q3 (r) = 2r r −
+.
+(45)
+2
+2
+Replacing La (r) by Qa (r) in Eq. (44) gives
+(18)
+
+Nabc (r, s, t) = Qa (r)Ψb (s)Mc (t),
+
+a = 1, 2, 3,
+
+b = 1, 2, 3,
+
+c = 1, 2.
+
+(46)
+
+This eighteen-node variant, denoted by trig18, preserves the same circular-coordinate reproduction
+in the angular direction while enriching the radial interpolation. It is not introduced as a separate
+general-purpose element family; it is used below as a diagnostic extension to test the radial-error
+limitation of trig12.
+Let
+
+T
+uA = uA vA wA
+(47)
+be the global Cartesian displacement vector at node A. The displacement interpolation is
+u(r, s, t) =
+
+12
+X
+
+NA (r, s, t)uA .
+
+A=1
+
+11
+
+(48)
+
+Table 1: Node ordering of the twelve-node trigonometric annular sector solid element.
+Node r
+s
+t Physical location
+1
+0
+0
+0
+(Ri , θ1 , zb )
+2
+1
+0
+0
+(Ro , θ1 , zb )
+3
+0 1/2 0
+(Ri , θ2 , zb )
+4
+1 1/2 0
+(Ro , θ2 , zb )
+5
+0
+1
+0
+(Ri , θ3 , zb )
+6
+1
+1
+0
+(Ro , θ3 , zb )
+7
+0
+0
+1
+(Ri , θ1 , zt )
+8
+1
+0
+1
+(Ro , θ1 , zt )
+9
+0 1/2 1
+(Ri , θ2 , zt )
+10
+1 1/2 1
+(Ro , θ2 , zt )
+11
+0
+1
+1
+(Ri , θ3 , zt )
+12
+1
+1
+1
+(Ro , θ3 , zt )
+
+(a) Six-node prototype
+
+(b) Axial tensor product
+
+(c) Twelve-node solid
+
+11
+
+7
+
+12
+
+Nabc = La(r)Ψb(s)Mc(t)
+
+1
+
+10
+8
+
+3
+
+6-node sector
+prototype
+
+6
+
+1
+
+0.00
+0
+
+4
+
+1.0
+
+2
+
+0
+
+0.5
+
+r
+
+0.0
+
+1
+
+0.72
+
+t
+
+extrude with M1 = 1 − t, M2 = t
+5
+
+Nab = La(r)Ψb(s)
+
+physical
+solid sector
+
+z [m]
+
+9
+
+1.0
+0.0
+
+0.5
+
+0.5
+
+s
+
+x [m
+
+]
+
+1.0
+
+0.0
+
+y
+
+[m
+
+]
+
+Figure 6: Construction of the twelve-node solid sector. The six-node annular sector prototype is extruded by the axial factor Mc (t) to form the tensor-product interpolation Nabc = La (r)Ψb (s)Mc (t),
+which is then mapped to the physical annular sector solid.
+
+12
+
+2.8
+
+Jacobian and Strain-Displacement Matrix
+
+The geometry generated by Eq. (44) is identical to the cylindrical mapping in Eq. (42). It is useful
+to introduce the covariant geometry vectors
+gr =
+
+∂x
+,
+∂r
+
+gs =
+
+∂x
+,
+∂s
+
+gt =
+
+∂x
+.
+∂t
+
+(49)
+
+For the circular sector mapping,
+
+T
+gr = hR cos θ hR sin θ 0 ,
+
+
+T
+gs = −Rϕ sin θ Rϕ cos θ 0 ,
+
+T
+
+gt = 0 0 hz . (50)
+
+Therefore, the Jacobian matrix can be written as
+
+
+hR cos θ −Rϕ sin θ 0
+
+
+∂x
+0 ,
+J=
+= gr gs gt =  hR sin θ Rϕ cos θ
+∂q
+0
+0
+hz
+
+(51)
+
+with
+J = det(J) = hR ϕhz R(r).
+
+(52)
+
+For a valid annular sector element, Ri > 0, hR > 0, ϕ > 0, and hz > 0, and hence J > 0.
+The derivatives of the shape functions with respect to Cartesian coordinates are obtained from
+∇x NA = J−T ∇q NA ,
+
+
+T
+∇q NA = NA,r NA,s NA,t .
+
+(53)
+
+The infinitesimal strain vector is written in engineering notation as
+
+T
+ε = εxx εyy εzz γxy γyz γzx .
+
+(54)
+
+The strain-displacement relation is
+ε = Bde ,
+where
+
+de = uT1
+
+uT2
+
+· · · uT12
+
+(55)
+T
+
+.
+
+The strain-displacement matrix is assembled as
+
+
+B = B1 B2 · · · B12 ,
+
+(56)
+
+(57)
+
+with
+
+
+NA,x
+0
+0
+ 0
+NA,y
+0 
+
+
+ 0
+0
+NA,z 
+.
+
+BA = 
+
+N
+N
+0
+A,y
+A,x
+
+
+ 0
+NA,z NA,y 
+NA,z
+0
+NA,x
+
+13
+
+(58)
+
+2.9
+
+Stiffness Matrix and Pressure Loading
+
+For a linear elastic material,
+where
+
+σ = Dε,
+
+(59)
+
+T
+
+σ = σxx σyy σzz τxy τyz τzx .
+
+(60)
+
+For isotropic elasticity,
+
+1−ν
+ν
+ν
+ ν
+1
+−
+ν
+ν
+
+ ν
+ν
+1−ν
+
+
+E
+ 0
+0
+0
+D=
+(1 + ν)(1 − 2ν) 
+
+ 0
+0
+0
+
+
+0
+0
+0
+
+0
+0
+0
+1 − 2ν
+2
+0
+
+0
+0
+0
+0
+1 − 2ν
+2
+0
+
+0
+
+0
+
+
+
+
+
+
+
+
+0 
+.
+
+0 
+
+1 − 2ν 
+
+The element stiffness matrix is
+Z 1Z 1Z 1
+Ke =
+BT (r, s, t)DB(r, s, t)hR ϕhz R(r) dr ds dt.
+0
+
+0
+0
+0
+
+(61)
+
+2
+
+(62)
+
+0
+
+In the numerical implementation, Eq. (62) is evaluated by Gauss quadrature over the unit cube.
+The assembled linear equilibrium equation is written as
+nel
+
+KU = F,
+
+K = A Ke ,
+e=1
+
+nel
+
+F = A fe ,
+
+(63)
+
+e=1
+
+where U and F are the global displacement and force vectors, nel is the number of elements, and
+A denotes the standard finite element assembly operator.
+For internal pressure on the inner cylindrical surface, r = 0 and R = Ri . The radial unit vector
+is
+
+T
+eR (s) = cos θ(s) sin θ(s) 0 ,
+(64)
+and the pressure traction is
+tp (s) = peR (s).
+
+(65)
+
+dΓ = Ri ϕhz ds dt.
+
+(66)
+
+The surface measure is
+The consistent pressure load vector is
+Z 1Z 1
+fep =
+NT (0, s, t)peR (s)Ri ϕhz ds dt,
+0
+
+(67)
+
+0
+
+where
+
+
+N = N1 I3 N2 I3 · · · N12 I3 .
+
+(68)
+
+Because the angular basis is trigonometric rather than polynomial, the quadrature rule should
+be stated explicitly. Unless otherwise noted, the stiffness matrix is evaluated using a 4 × 4 × 4
+Gauss rule in (r, s, t), and the inner pressure load is evaluated using a 4 × 4 Gauss rule in (s, t). A
+quadrature sensitivity check is reported in Section 3.4.
+14
+
+(a) Stiffness rule: 4 × 4 × 4
+
+(b) Pressure rule: 4 × 4
+1.0
+1.0
+
+0.8
+
+0.8
+
+0.6 t
+
+0.6
+
+t
+
+0.4
+
+0.4
+
+0.0
+
+0.2
+
+0.4
+
+r
+
+0.6
+
+0.8
+
+1.0
+
+0.2
+
+0.2
+
+0.0
+
+0.0
+
+1.0
+0.8
+0.6
+0.4
+s
+0.2
+0.0
+
+1.0
+0.8
+0.6
+0.4
+
+inner pressure surface r = 0
+
+−0.1
+0.2
+0.0
+0.1
+0.2
+0.3
+0.4 0.0
+
+s
+
+r
+
+Figure 7: Numerical integration points used for the trigonometric solid sector formulation. The
+stiffness matrix is integrated with a 4 × 4 × 4 Gauss rule in the natural coordinates, and the inner
+pressure load is integrated with a 4 × 4 rule on the r = 0 surface.
+
+2.10
+
+Scope and Limitations
+
+The trigonometric sector element is geometry dependent because the angular functions in Eq. (10)
+depend on the element angle ϕ. This is intentional. The element is designed for cylindrical and annular sector domains where circular geometry is part of the element definition. It should therefore
+be regarded as a geometry-fitted sector element, not as a general-purpose hexahedral element for
+arbitrary distorted three-dimensional meshes. The eight-node cylindrical-coordinate sector formulation is retained in the numerical section as a baseline to show the effect of replacing the polynomial
+angular interpolation by the trigonometric angular interpolation.
+
+3
+
+Fundamental Properties
+
+This section records the fundamental properties of the trigonometric solid sector element before
+the benchmark calculations are considered. The checks follow common finite element assessment
+practice for rigid-body modes and patch consistency [16, 17]. The section first verifies partition
+of unity, nodal interpolation, exact volume integration, stiffness symmetry, and pressure resultant
+consistency. It then examines completeness through rigid-body and Cartesian constant-strain diagnostics. Finally, an angular-basis ablation compares the proposed trigonometric basis with a
+twelve-node exact-geometry sector that uses a quadratic polynomial angular basis.
+
+3.1
+
+Basic Implementation Checks
+
+The basic checks performed for the trigonometric solid sector element are summarized in Table 2.
+These tests are intended to verify the interpolation, geometry mapping, strain-displacement matrix,
+stiffness matrix, and pressure load vector.
+
+15
+
+Table 2: Basic implementation checks for the trigonometric solid sector element.
+Check
+Purpose
+Result
+P
+Partition of unity
+Confirm that A NA = 1 throughout the ele- Passed
+ment.
+Nodal interpolation
+Confirm the Kronecker-delta property at the Passed
+twelve nodes.
+Exact volume integration
+Compare the integrated Jacobian with the ex- Passed
+act annular sector volume.
+Rigid translation
+Confirm that a constant displacement field Passed
+gives zero strain.
+Rigid rotation
+Confirm that infinitesimal Cartesian rotations Passed
+give zero strain.
+Constant strain patch
+Confirm recovery of a general Cartesian Passed
+constant-strain field.
+Stiffness symmetry
+Confirm that the element stiffness matrix is Passed
+symmetric.
+Pressure resultant
+Compare the integrated inner pressure load Passed
+with the exact resultant force.
+For the pressure resultant check, a quarter cylinder with internal pressure p is considered. The
+resultant of the pressure load over the inner cylindrical surface is
+Z π/2
+Fp = pRi hz
+
+
+
+T
+
+T
+cos θ sin θ 0 dθ = pRi hz pRi hz 0 .
+
+(69)
+
+0
+
+The consistent pressure load vector in Eq. (67) recovers this resultant to quadrature accuracy.
+
+3.2
+
+Rigid-Body and Constant-Strain Diagnostics
+
+A single-element diagnostic test is used to examine rigid-body modes and constant-strain completeness. For a prescribed displacement vector d, the normalized stiffness energy is defined as
+b
+E(d)
+=
+
+|dT Ke d|
+,
+λmax (Ke )dT d
+
+(70)
+
+where λmax is the largest eigenvalue of the element stiffness matrix. The maximum normalized
+energy is evaluated for the three rigid translations and the three infinitesimal rigid rotations. A
+general Cartesian constant-strain displacement field is also imposed at the element nodes, and the
+relative strain error at the element center is reported as epatch .
+Table 3 gives the results. The eight-node sector baseline has only three near-zero eigenvalues
+and does not reproduce the rotational rigid-body modes or the general constant-strain patch. This
+confirms the incompatibility between exact circular geometry and a linear polynomial angular
+interpolation. By contrast, the trigonometric twelve-node sector element has six zero-energy rigidbody modes. Its rotational energy and constant-strain patch error are at round-off level, comparable
+to H8 and H20. This is the central diagnostic improvement obtained by reproducing 1, cos θ, and
+sin θ in the angular interpolation.
+
+16
+
+Table 3: Single-element rigid-body and constant-strain diagnostics.
+btrans
+brot
+Element
+zero modes
+E
+E
+epatch
+−17
+−3
+proposed8
+3 2.665 × 10
+3.389 × 10
+1.955 × 10−1
+−18
+−17
+trig12
+6 4.017 × 10
+1.086 × 10
+1.006 × 10−16
+H8
+6 6.711 × 10−18 3.757 × 10−17 3.155 × 10−16
+H20
+6 4.340 × 10−18 2.319 × 10−17 2.491 × 10−16
+
+3.3
+
+Angular-Basis Ablation
+
+The previous diagnostic improvement could be misinterpreted as a consequence of simply adding
+an angular mid-node. To isolate the role of the trigonometric basis, a diagnostic twelve-node sector,
+denoted by poly12, is constructed with the same nodal topology as trig12 but with the angular
+interpolation replaced by the quadratic Lagrange basis at s = 0, s = 1/2, and s = 1. The exact
+circular geometric reconstruction and the same material law are retained. Thus the comparison
+tests whether a polynomial angular basis with the same number of nodes can recover the coordinate
+reproduction property in Eq. (24).
+Table 4 reports the maximum circular-coordinate reproduction error
+
+ 
+
+X
+cos θ(s)
+cos θb
+,
+(71)
+−
+ecirc = max
+Φb (s)
+sin θ(s)
+sin θb
+0≤s≤1
+b
+
+2
+
+where Φb denotes the angular basis used in the diagnostic element. The quadratic polynomial basis
+reduces the circular reproduction error compared with the two-node linear basis, but it does not
+eliminate it. Correspondingly, poly12 still has only three zero-energy modes and finite rigid-rotation
+and constant-strain patch errors. The trig12 element is the only exact-geometry sector variant in the
+table that gives round-off-level circular-coordinate reproduction, six zero-energy rigid-body modes,
+and round-off-level patch consistency. This ablation confirms that the improvement is caused by
+reproducing 1, cos θ, and sin θ, not merely by increasing the number of angular nodes.
+Table 4: Angular-basis ablation for exact circular sector diagnostics. The H8 and H20 rows are
+included as standard isoparametric references; ecirc is reported only for exact-geometry sector
+variants.
+brot
+Element
+Angular basis
+DOF
+ecirc
+Zero eig.
+E
+epatch
+proposed8 P1 (s)
+24
+2.929e-01
+3 3.389e-03 1.955e-01
+poly12
+P2 (s)
+36
+3.002e-02
+3 5.465e-05 4.840e-02
+trig12
+{1, cos θ, sin θ}
+36 2.776e-16
+6 8.057e-18 1.006e-16
+H8
+standard H8
+24
+–
+6 3.757e-17 3.155e-16
+H20
+standard H20
+60
+–
+6 2.319e-17 2.491e-16
+
+3.4
+
+Multi-Element Patch and Robustness Checks
+
+The single-element diagnostic is extended to multi-element annular sector patches. Several meshes
+with different radial and angular subdivisions and nonzero starting angles are prescribed a Cartesian
+affine displacement field. The maximum relative strain error over all element centers is reported,
+together with the normalized rotational stiffness energy. As shown in Table 5, the multi-element
+patch errors remain at round-off level. This confirms that the patch consistency observed in the
+single-element diagnostic is preserved after radial and angular assembly.
+17
+
+Table 5: Multi-element rigid-rotation and Cartesian affine-patch diagnostics for the trigonometric
+sector element.
+brot
+Case
+NR Nθ elements
+E
+max epatch
+−17
+single offset
+1
+1
+2 6.244 × 10
+8.677 × 10−16
+−18
+radial split
+3
+1
+6 3.110 × 10
+1.408 × 10−15
+angular split
+2
+4
+16 3.376 × 10−17 1.340 × 10−15
+mixed patch
+3
+5
+30 4.541 × 10−17 9.715 × 10−16
+The dependence of the trigonometric basis on the sector angle ϕ is also examined. Table 6
+reports the condition number of the angular reproduction matrix, the maximum reproduction error
+for cos θ and sin θ, the normalized rotational stiffness energy, and the constant-strain patch error.
+The angular reproduction matrix becomes more ill-conditioned as the sector angle decreases, as
+expected for closely spaced angular nodes. However, with the half-angle implementation described
+after Eq. (10), the partition, circular-coordinate reproduction, rigid rotation, and constant-strain
+patch errors remain near round-off level for the sector angles considered. Extremely small sector
+angles should nevertheless be avoided in practical meshes or evaluated with scaled or series forms
+of the angular basis, because the reproduction matrix becomes increasingly close to singular as
+ϕ → 0.
+Table 6: Sector-angle sensitivity of the trigonometric angular basis and single-element diagnostics.
+brot
+ϕ
+κ(A) reproduction error
+E
+epatch
+1
+−16
+π/2
+1.199 × 10
+2.776 × 10
+2.267 × 10−17 4.324 × 10−17
+π/4
+5.300 × 101
+3.331 × 10−16 4.794 × 10−17 2.357 × 10−16
+2
+π/8
+2.180 × 10
+2.220 × 10−16 1.765 × 10−17 3.651 × 10−16
+2
+π/16 8.783 × 10
+2.220 × 10−16 1.837 × 10−17 2.655 × 10−16
+π/32 3.519 × 103
+3.331 × 10−16 1.715 × 10−17 3.724 × 10−16
+Finally, because the element uses trigonometric functions in the natural coordinate, the quadrature rule is checked explicitly. Table 7 gives the Lame benchmark errors for one circumferential
+sector and 12 radial divisions using different Gauss orders for the stiffness matrix and pressure load.
+A two-point rule, which is natural for a standard H8 element, is insufficient for this non-polynomial
+interpolation and should not be interpreted as a valid production choice. The four-point and fivepoint results are nearly identical, so the four-point rule is used in the remaining numerical results as
+the minimum stable rule observed in this study rather than as a tuning parameter. This increases
+per-element integration cost, but the element still uses far fewer displacement degrees of freedom
+than H20 on the coarse angular meshes targeted here.
+Table 7: Quadrature sensitivity for the trigonometric sector element in the Lame benchmark. Here
+nK is the one-dimensional Gauss order used in each stiffness integration direction and np is the
+one-dimensional Gauss order used on the pressure surface.
+nK np
+eu
+eθ
+evm
+2
+2
+1.792 × 100
+6.049 × 100
+2.188 × 100
+3
+3 1.254 × 10−3 8.874 × 10−4 4.630 × 10−4
+4
+4 7.874 × 10−4 2.342 × 10−4 1.597 × 10−4
+5
+5 7.912 × 10−4 2.351 × 10−4 1.621 × 10−4
+
+18
+
+3.5
+
+Optional Elliptic-Sector Diagnostic Checks
+
+The homothetic elliptic-sector extension in Appendix D is checked separately from the circular
+benchmark results. Three single-element cases are used: a mild ellipse with (ai , bi , ao , bo ) =
+(0.5, 0.35, 1.0, 0.70) and ϕ = π/2, a stronger ellipse with (0.5, 0.25, 1.0, 0.50) and ϕ = π/2, and
+a small elliptic sector with (0.5, 0.35, 1.0, 0.70) and ϕ = π/8. The checks report geometry interpolation error against the analytic elliptic mapping, the minimum determinant of the analytic Jacobian,
+normalized rigid translation and rotation energies, Cartesian affine-patch error, and the resultant
+error of the normal inner pressure load.
+Table 8: Diagnostic checks for the optional homothetic elliptic-sector extension.
+Case
+mild ellipse
+stronger ellipse
+small sector
+
+geom. err.
+1.665 × 10−16
+1.665 × 10−16
+2.247 × 10−16
+
+min J
+7.195 × 10−2
+5.139 × 10−2
+1.799 × 10−2
+
+btrans
+E
+2.059 × 10−17
+4.998 × 10−17
+1.412 × 10−17
+
+brot
+E
+3.866 × 10−17
+2.893 × 10−17
+1.134 × 10−17
+
+epatch
+6.692 × 10−16
+1.381 × 10−15
+4.598 × 10−15
+
+pressure err.
+3.412 × 10−16
+1.863 × 10−16
+2.677 × 10−16
+
+The geometry, rigid rotation, affine-patch, and pressure-resultant errors in Table 8 remain at
+round-off level for the tested homothetic elliptic sectors. These checks support the geometrycompatible extension, but they are not an analytical validation for general elliptic-ring stress analysis. In particular, normal pressure loading replaces the circular radial pressure formula, and
+arbitrary curved boundaries remain outside the scope of the present formulation.
+
+4
+
+Numerical Examples
+
+The numerical examples are organized around five questions. First, does the formulation represent
+circular geometry and cylindrical stress fields accurately with few angular sectors? Second, after the
+angular error is suppressed, is the remaining Lame error governed mainly by radial interpolation?
+Third, does a radial-quadratic trigonometric extension recover stronger stress and energy-norm
+convergence? Fourth, does the behavior persist when the axial plane-strain assumption is relaxed
+and when smooth non-axisymmetric pressure is applied? Fifth, how does the accuracy compare
+with H8 and H20 at different displacement degrees of freedom? The Lame thick-cylinder benchmark
+addresses the first three questions using an analytical solution. A finite-length open-ended cylinder
+and a self-equilibrated pressure-patch assessment then broaden the evidence while remaining within
+the intended cylindrical stress-analysis scope.
+
+4.1
+
+Lame Thick Cylinder Benchmark
+
+The benchmark problem is a thick-walled cylinder under internal pressure. A quarter model is used
+because of symmetry. The inner radius is Ri = 0.5 m, the outer radius is Ro = 1.0 m, the height is
+hz = 0.25 m, and the sector angle is π/2. The material properties are E = 210 GPa and ν = 0.30.
+The internal pressure is pi = 5 MPa and the outer pressure is po = 0.
+Plane strain conditions are imposed in the axial direction by constraining the axial displacement
+of all nodes. Symmetry conditions are applied on the two radial boundary planes of the quarter
+model. On the plane θ = 0, the displacement normal to the plane is constrained, and on the
+plane θ = π/2, the corresponding orthogonal displacement component is constrained. The internal
+pressure is applied in the radial direction on the inner cylindrical surface.
+For a thick-walled cylinder, the analytical radial and circumferential stresses are
+σR (R) = A −
+
+B
+,
+R2
+
+σθ (R) = A +
+19
+
+B
+,
+R2
+
+(72)
+
+(a) Geometry, load, and symmetry
+
+(b) Quarter-cylinder model
+
+plane strain: uz = 0
+
+ux = 0
+
+uy = 0
+
+pi
+
+0.0
+
+0.2
+
+0.4
+
+x [m 0.6
+]
+0.8
+Ri
+
+0.25
+0.20
+0.15
+0.10
+0.05
+0.00
+
+uy = 0
+
+0.2
+1.0
+
+z [m]
+
+ux = 0
+
+Ro
+
+1.0
+0.8
+0.6
+]
+0.4 [m
+
+y
+
+0.0
+
+Figure 8: Quarter-cylinder mesh, symmetry boundary conditions, axial constraint, and internal
+pressure loading used in the Lame benchmark.
+where
+
+Ri2 Ro2 (pi − po )
+pi Ri2 − po Ro2
+,
+B
+=
+.
+2
+Ro2 − Ri
+Ro2 − Ri2
+For plane strain, the axial stress and radial displacement are
+A=
+
+σz (R) = ν (σR + σθ ) ,
+
+(73)
+
+(74)
+
+and
+
+
+
+1+ν
+B
+uR (R) =
+(1 − 2ν)AR +
+.
+E
+R
+The radial displacement error is evaluated at nodes as
+
+2 1/2
+Pnn  h
+−1
+nn
+a=1 uR,a − uR (Ra )
+eu =
+,
+maxa |uR (Ra )|
+
+(75)
+
+(76)
+
+where uhR,a is the numerical radial displacement at node a, uR (Ra ) is the analytical radial displacement, and nn is the number of nodes. Stress errors are evaluated at element centers. For a scalar
+stress quantity χ, the relative RMS error is defined as
+h
+ i1/2
+Pne
+h − χ(R ) 2
+n−1
+χ
+e
+e
+e
+e=1
+,
+(77)
+eχ =
+maxe |χ(Re )|
+where ne is the number of elements. The hoop stress error eθ and von Mises stress error evm are
+reported below.
+In addition to the element-center stress measures, a volume-integrated stress error is evaluated
+for selected Lame meshes:
+hR
+i1/2
+h − σ ref 2 dΩ
+σ
+Ω
+2
+F
+eσL =
+(78)
+hR
+i1/2 .
+ref ∥2 dΩ
+∥σ
+F
+Ω
+20
+
+Here σ ref is the analytical Lame stress transformed to Cartesian components at quadrature points,
+and the Frobenius norm uses the usual factor of two on shear components.
+
+4.2
+
+Comparison with H8 and H20 Elements
+
+The radial and axial divisions are fixed at 12 and 1, respectively, while the number of circumferential divisions over the quarter cylinder is varied. Table 9 reports the coarsest and finest angular
+discretizations from this study. With one circumferential sector, the trigonometric element gives
+eu = 7.874 × 10−4 , eθ = 2.342 × 10−4 , and evm = 1.597 × 10−4 . The corresponding errors are far
+smaller than those of the eight-node sector baseline and H8, and the stress errors are also smaller
+than those of H20 for this coarse angular discretization. Increasing the number of angular divisions
+does not significantly change the trigonometric-element errors in this setup, indicating that the
+angular component of the approximation error has already been strongly reduced and that the
+remaining error is governed mainly by the fixed radial discretization and stress sampling.
+Table 9: Selected error results for the Lame thick-cylinder benchmark.
+Nθ Element
+DOF
+eu
+eθ
+evm
+−1
+−2
+1 proposed8
+156 1.026 × 10
+7.107 × 10
+3.245 × 10−2
+−4
+−4
+1 trig12
+234 7.874 × 10
+2.342 × 10
+1.597 × 10−4
+1 H8
+156 1.629 × 10−1 3.218 × 10−1 3.640 × 10−1
+1 H20
+456 4.685 × 10−3 7.912 × 10−3 1.033 × 10−3
+16 proposed8 1326 3.864 × 10−4 3.835 × 10−4 2.128 × 10−4
+16 trig12
+2574 7.912 × 10−4 2.351 × 10−4 1.621 × 10−4
+16 H8
+1326 1.312 × 10−3 1.481 × 10−3 1.944 × 10−3
+16 H20
+4461 5.645 × 10−7 4.158 × 10−4 3.336 × 10−4
+Table 10 gives the volume-integrated stress error for the coarsest and finest angular meshes in
+the same study. With one circumferential sector, the trigonometric element reduces the integrated
+stress error from 3.261 × 10−1 for proposed8 and 5.899 × 10−1 for H8 to 4.825 × 10−2 . H20 gives the
+smallest integrated stress error on the fine angular mesh, as expected from its richer approximation
+space. The trigonometric result is nearly unchanged between Nθ = 1 and Nθ = 16, again indicating
+that the remaining error in this Lame setting is dominated by the fixed radial discretization rather
+than by the angular representation.
+Table 10: Volume-integrated stress error for selected Lame benchmark meshes.
+2
+Nθ Element
+DOF
+eL
+σ
+1 proposed8
+156 3.261 × 10−1
+1 trig12
+234 4.825 × 10−2
+1 H8
+156 5.899 × 10−1
+1 H20
+456 3.377 × 10−2
+16 proposed8 1326 5.046 × 10−2
+16 trig12
+2574 4.825 × 10−2
+16 H8
+1326 5.427 × 10−2
+16 H20
+4461 1.300 × 10−3
+The trends in Fig. 9 should be interpreted as error decay under circumferential refinement
+rather than as a theoretical uniform-convergence study. Only the angular discretization is refined;
+21
+
+(a) Radial displacement error
+
+(b) Hoop stress error
+
+(c) von Mises stress error
+radial refinement
+
+10−1
+
+10−2
+
+10−1
+
+10−2
+
+10−3
+
+10−3
+
+10−4
+
+10−5
+10−6
+
+proposed8
+trig12
+H8
+H20
+
+10−2
+
+evm
+
+eθ
+
+eu
+10−4
+
+10−1
+
+10−2
+
+21
+
+23
+
+10−3
+
+10−3
+
+103
+
+103
+
+103
+
+DOF
+
+DOF
+
+DOF
+
+Figure 9: Observed angular-refinement error trends for the Lame benchmark: radial displacement
+error, hoop stress error, and von Mises stress error. The radial and axial divisions are fixed at 12 and
+1, and the curves are not theoretical convergence-rate plots. The nearly flat trig12 curves indicate
+that the dominant error source is no longer angular discretization; the inset radial-refinement trend
+confirms that the remaining error decreases when the radial resolution is increased.
+the radial and axial discretizations are fixed. The measured slopes therefore include interpolation
+error, cylindrical geometry approximation error for H8 and H20, stress sampling effects, and fixeddirection saturation. The plot is used here to show that the trigonometric angular basis removes
+the large angular error present in the lower-order sector baseline and in the straight-sided H8
+discretization.
+The comparison with H20 is intentionally nuanced. H20 gives the smallest displacement error
+on the fine angular mesh because it has a richer polynomial approximation and more degrees of freedom. The trigonometric sector element is not intended to replace high-order hexahedral elements
+for general three-dimensional analysis. Its advantage is more specific: for annular sectors aligned
+with the cylindrical coordinate system, it achieves rigid-body and constant-strain consistency while
+retaining exact circular geometry and giving very low stress errors with few angular sectors.
+
+4.3
+
+Radial Refinement with One Angular Sector
+
+To verify that the remaining error in the previous study is primarily radial, an additional calculation
+is performed with a single circumferential sector and varying radial divisions. Table 11 gives the
+results for the trigonometric element. The errors decrease steadily as the radial mesh is refined.
+At 24 radial divisions, the displacement error is 1.932 × 10−4 and the von Mises stress error is
+3.717 × 10−5 . This confirms that the nearly flat angular-refinement curve of the trigonometric
+element is not caused by a loss of consistency; rather, the angular representation is sufficiently
+accurate that radial resolution becomes the dominant error source for this axisymmetric benchmark.
+
+4.4
+
+Radial-Quadratic Trigonometric Extension
+
+The previous radial-refinement check suggests that, after the trigonometric angular basis removes
+the dominant angular error, the remaining Lame benchmark error is governed mainly by the radial
+interpolation. To test this interpretation, the radial-quadratic extension in Eq. (46), denoted by
+trig18, is compared with trig12, H8, and H20. The comparison is made using matched radial node
+lines: trig12 and H8 use linear radial elements, whereas trig18 and H20 use half as many radial
+
+22
+
+Table 11: Radial refinement of the trigonometric sector element with one circumferential sector.
+Radial divisions DOF
+eu
+eθ
+evm
+−2
+−3
+1
+36 8.771 × 10
+7.860 × 10
+1.210 × 10−2
+−3
+−3
+4
+90 7.100 × 10
+2.086 × 10
+1.522 × 10−3
+8
+162 1.780 × 10−3 5.327 × 10−4 3.701 × 10−4
+12
+234 7.874 × 10−4 2.342 × 10−4 1.597 × 10−4
+24
+450 1.932 × 10−4 5.741 × 10−5 3.717 × 10−5
+
+Radial refinement, one sector
+10
+
+−1
+
+eu
+
+relative RMS error
+
+eθ
+evm
+ref. O(h)
+
+10−2
+
+ref. O(h 2)
+
+10−3
+
+10−4
+
+101
+
+100
+
+radial divisions
+
+Figure 10: Radial-refinement error trends for the trigonometric sector element with one circumferential sector. The dashed and dotted lines are reference slopes for visual comparison only; the
+decreasing errors confirm that the flat angular-refinement trends in Fig. 9 are caused mainly by
+fixed radial resolution.
+
+23
+
+elements but include the radial mid-nodes.
+Table 12: Integrated stress and energy-norm errors for the radial-quadratic trigonometric extension
+in the Lame benchmark.
+2
+Nθ Element DOF
+eL
+eE
+σ
+1 trig12
+234 4.825 × 10−2 3.385 × 10−2
+1 trig18
+234 5.133 × 10−3 3.601 × 10−3
+1 H8
+156 5.899 × 10−1 6.102 × 10−1
+1 H20
+240 3.533 × 10−2 3.586 × 10−2
+16 trig12
+2574 4.825 × 10−2 3.385 × 10−2
+16 trig18
+2574 5.133 × 10−3 3.601 × 10−3
+16 H8
+1326 5.427 × 10−2 4.334 × 10−2
+16 H20
+2355 5.133 × 10−3 3.601 × 10−3
+
+(a) Stress L2
+
+(b) Energy norm
+10−1
+
+eσL
+
+2
+
+energy-norm error
+
+10−1
+
+10−2
+
+10−3
+
+trig12
+trig18
+slope 1
+slope 2
+3
+
+5
+
+10−2
+
+10−3
+9
+
+17
+
+25
+
+radial node lines
+
+3
+
+5
+
+9
+
+17
+
+25
+
+radial node lines
+
+Figure 11: Radial refinement with one circumferential sector and matched radial node lines. The
+radial-quadratic trigonometric extension reduces both the volume-integrated stress error and the
+energy-norm error more rapidly than trig12, confirming that the flat angular-refinement behavior
+of trig12 is caused primarily by radial interpolation saturation.
+Table 12 and Figs. 11–12 show that the radial-quadratic extension substantially improves the
+stress convergence behavior. With 13 radial node lines and one circumferential sector, trig18 reduces
+2
+−2 for trig12 to 5.133×10−3 , and reduces the energy-norm error from 3.385×10−2
+eL
+σ from 4.825×10
+to 3.601 × 10−3 . The observed radial-refinement slopes in Table 13 are approximately 0.97–0.98 for
+trig12 and 1.86 for trig18, supporting the interpretation that the plateau of trig12 is a radial-order
+limitation rather than a failure of the trigonometric angular construction.
+The near equality between trig18 and H20 in some Lame entries should be read in this restricted
+setting. The Lame solution, loading, and boundary conditions are axisymmetric; after the angular
+error is suppressed, the integrated stress and energy errors are governed mainly by the radial interpolation. In this situation, trig18 and a sufficiently refined H20 mesh both contain an effective
+quadratic radial representation, and the remaining angular contribution is below the printed precision of the table. This coincidence is therefore a diagnostic result for the aligned thick-cylinder
+benchmark, not evidence that trig18 and H20 are generally equivalent.
+For this reason, trig18 is used here as a diagnostic radial enrichment rather than as a second
+main element family. It demonstrates that the residual error of trig12 originates primarily from the
+radial interpolation order. The main formulation remains the coordinate-reproducing trigonometric
+24
+
+Table 13: Observed radial-refinement slopes for the Lame benchmark. The slopes are obtained by a
+least-squares fit of log(e) against log hR , where hR is proportional to the radial element size. They
+are reported as empirical decay rates for this benchmark, not as a general optimal-convergence
+theorem.
+2
+Element eL
+eE slope
+σ slope
+trig12
+0.97
+0.98
+trig18
+1.86
+1.86
+Coupled radial-angular refinement
+
+10−4
+10
+
+2
+
+10
+
+10−1
+
+−3
+
+eσL
+
+eu
+
+10−2
+
+energy-norm error
+
+10−1
+
+−5
+
+trig12
+trig18
+H8
+H20
+
+10−2
+
+102
+
+103
+
+102
+
+DOF
+
+103
+
+DOF
+
+10−1
+
+10−2
+
+102
+
+103
+
+DOF
+
+Figure 12: Coupled radial-angular refinement for trig12, trig18, H8, and H20. The trig18 curves
+nearly coincide with H20 for the integrated stress and energy-norm errors, while retaining the
+circular-coordinate reproduction mechanism of the trigonometric sector formulation.
+sector construction; trig18 shows that the same angular construction can be combined with a higher
+radial basis when stronger stress convergence is required.
+
+4.5
+
+Finite-Length Cylinder with End Effects
+
+The Lame benchmark imposes plane strain in the axial direction. To relax this assumption while
+remaining within cylindrical stress analysis, an open-ended finite cylinder is considered. The geometry and material parameters are Ri = 0.5 m, Ro = 1.0 m, hz = 1.0 m, E = 210 GPa, and ν = 0.30.
+A quarter model is used with symmetry boundary conditions on the two radial planes. The internal
+pressure is pi = 5 MPa, the end faces are traction-free, and only one axial displacement degree of
+freedom is fixed to remove rigid axial translation.
+No closed-form analytical solution is used for this finite-length problem. The reference solution
+is an H20 solution with Nθ = 32 and 8835 displacement degrees of freedom. A secondary H20
+solution with Nθ = 24 differs in strain energy by 2.663 × 10−8 , indicating that the reference is
+stable for the quantities considered here. The reported errors are the relative strain-energy error
+eU = |U h −U ref |/|U ref | and a nodal displacement error obtained by interpolating the H20 reference
+displacement at each coarse-mesh node location.
+In this finite-length benchmark, trig12 gives the smallest strain-energy error among the loworder proposed8, trig12, and H8 discretizations for all circumferential divisions considered. At
+Nθ = 32, the errors are eU = 9.471 × 10−3 for trig12, 9.540 × 10−3 for proposed8, and 9.817 × 10−3
+for H8. The radial-quadratic trig18 extension reduces the strain-energy error much further: eU =
+1.908 × 10−7 at Nθ = 32, close to the H20 reference level. The trig18 energy error is essentially
+unchanged with angular refinement because this problem is axisymmetric and the remaining error
+
+25
+
+quarter-cylinder mesh, symmetry constraints, and pressure load
+
+traction-free end
+
+1.0
+0.8
+
+ux = 0
+
+z [m]
+
+0.6
+internal pressure
+
+0.4
+
+uy = 0
+
+0.2
+0.0
+
+end 0.8
+0.0
+axial anchor uz =traction-free
+0
+0.6
+0.2
+0.4 m]
+0.4
+y[
+0.2
+x [m] 0.6 0.8
+1.0 0.0
+
+1.0
+
+Figure 13: Quarter-cylinder mesh, radial internal pressure load, symmetry boundary conditions,
+traction-free ends, and axial anchor used in the finite-length end-effect benchmark.
+
+finite-length end-effect benchmark
+10 1
+
+relative nodal displacement error
+
+relative strain energy error
+
+10 2
+10 3
+10 4
+10 5
+10 6
+
+proposed8
+trig12
+trig18
+H8
+H20
+
+103
+total displacement DOF
+
+104
+
+10 3
+10 5
+10 7
+10 9
+10 11
+10 13
+10 15
+
+proposed8
+trig12
+trig18
+H8
+H20
+
+103
+total displacement DOF
+
+104
+
+Figure 14: DOF-efficiency comparison for the finite-length end-effect benchmark. The curves are
+assessment trends relative to the H20 reference solution, not theoretical convergence-rate plots.
+Trig12 improves the low-order sector response, while trig18 shows that radial-quadratic interpolation can reduce the strain-energy error to the H20 level for this cylindrical assessment.
+
+26
+
+Table 14: Finite-length end-effect benchmark strain-energy errors relative to the H20 reference
+solution.
+Nθ Element
+DOF
+eU
+4
+4
+4
+4
+4
+
+proposed8
+trig12
+trig18
+H8
+H20
+
+375
+675
+1215
+375
+1275
+
+1.394 × 10−2
+9.471 × 10−3
+1.908 × 10−7
+3.314 × 10−2
+4.930 × 10−5
+
+8
+8
+8
+8
+8
+
+proposed8
+trig12
+trig18
+H8
+H20
+
+675
+1275
+2295
+675
+2355
+
+1.058 × 10−2
+9.471 × 10−3
+1.908 × 10−7
+1.540 × 10−2
+3.102 × 10−6
+
+16
+16
+16
+16
+16
+
+proposed8
+trig12
+trig18
+H8
+H20
+
+1275
+2475
+4455
+1275
+4515
+
+9.748 × 10−3
+9.471 × 10−3
+1.908 × 10−7
+1.093 × 10−2
+1.838 × 10−7
+
+32
+32
+32
+32
+32
+
+proposed8
+trig12
+trig18
+H8
+H20
+
+2475
+4875
+8775
+2475
+8835
+
+9.540 × 10−3
+9.471 × 10−3
+1.908 × 10−7
+9.817 × 10−3
+0
+
+radial displacement along the cylinder axis
+inner surface
+23.4
+
+15.85
+
+23.3
+
+15.80
+uR [ m]
+
+uR [ m]
+
+outer surface
+
+23.2
+proposed8
+trig12
+trig18
+H8
+H20
+H20 reference
+
+23.1
+23.0
+0.0
+
+0.2
+
+0.4
+
+z [m]
+
+0.6
+
+15.75
+proposed8
+trig12
+trig18
+H8
+H20
+H20 reference
+
+15.70
+0.8
+
+15.65
+
+1.0
+
+0.0
+
+0.2
+
+0.4
+
+z [m]
+
+0.6
+
+0.8
+
+1.0
+
+Figure 15: Radial displacement along the axial direction at the inner and outer surfaces for the
+finite-length benchmark.
+
+27
+
+Table 15: Finite-length end-effect benchmark nodal displacement errors relative to the H20 reference
+solution.
+Nθ Element
+DOF
+eu
+4
+4
+4
+4
+4
+
+proposed8
+trig12
+trig18
+H8
+H20
+
+375
+675
+1215
+375
+1275
+
+1.523 × 10−2
+1.788 × 10−2
+1.107 × 10−4
+1.935 × 10−2
+3.950 × 10−5
+
+8
+8
+8
+8
+8
+
+proposed8
+trig12
+trig18
+H8
+H20
+
+675
+1275
+2295
+675
+2355
+
+1.703 × 10−2
+1.788 × 10−2
+1.107 × 10−4
+1.820 × 10−2
+9.239 × 10−6
+
+16
+16
+16
+16
+16
+
+proposed8
+trig12
+trig18
+H8
+H20
+
+1275
+2475
+4455
+1275
+4515
+
+1.766 × 10−2
+1.788 × 10−2
+1.107 × 10−4
+1.795 × 10−2
+2.175 × 10−6
+
+32
+32
+32
+32
+32
+
+proposed8
+trig12
+trig18
+H8
+H20
+
+2475
+4875
+8775
+2475
+8835
+
+1.782 × 10−2
+1.788 × 10−2
+1.107 × 10−4
+1.789 × 10−2
+6.315 × 10−17
+
+28
+
+is controlled by the fixed radial and axial discretization. Its nodal displacement error remains finite,
+so the result should be interpreted as evidence that radial enrichment improves the energy response
+of the cylindrical sector formulation, not as a general high-order displacement-accuracy claim.
+
+4.6
+
+Self-Equilibrated Non-Axisymmetric Pressure Patch
+
+The axisymmetric Lame problem is favorable to any cylindrical-coordinate formulation. A fullcylinder pressure-patch assessment is therefore added to introduce non-axisymmetric deformation
+while preserving the cylindrical geometry and radial pressure loading that motivate the element.
+The geometry and material parameters are Ri = 0.5 m, Ro = 1.0 m, hz = 0.25 m, E = 210 GPa,
+and ν = 0.30. Two opposite smooth pressure patches are applied on the inner cylindrical surface:
+p(θ) = pp (θ − θc ) + pp (θ − θc − π),
+where
+
+π
+,
+2
+
+θc =
+
+
+
+ 
+ p0 1 + cos πψ
+, |ψ| ≤ α,
+α
+pp (ψ) = 2
+
+0,
+|ψ| > α.
+
+(79)
+
+(80)
+
+The parameters are p0 = 5 MPa and α = π/8. The two opposite patches reduce the net pressure
+resultant, and minimal point restraints are applied to suppress rigid-body motion.
+full-cylinder mesh, double pressure patches, and point restraints
+loaded patches
+annular mesh
+radial pressure
+point restraints
+
+1.0
+
+uz = 0
+
+y [m]
+
+0.5
+
+ux, uy, uz = 0
+
+0.0
+
+uy, uz = 0
+
+0.5
+
+1.0
+1.0
+
+0.5
+
+0.0
+x [m]
+
+0.5
+
+1.0
+
+Figure 16: Full-cylinder annular mesh, self-equilibrated smooth pressure patches, radial load directions, and minimal point restraints used in the non-axisymmetric pressure-patch assessment.
+The reference solution is obtained using an H20 mesh with Nθ = 64 and 9984 displacement
+degrees of freedom. A secondary H20 calculation with Nθ = 48 gives a strain-energy difference
+of 1.289 × 10−4 relative to the reference. The radial and axial divisions are fixed at 4 and 2,
+respectively, and Nθ is varied from 8 to 64.
+
+29
+
+self-equilibrated smooth pressure patches
+5
+
+pressure [MPa]
+
+4
+3
+2
+1
+0
+0
+
+50
+
+100
+150
+200
+250
+circumferential coordinate [deg]
+
+300
+
+350
+
+Figure 17: Self-equilibrated smooth non-axisymmetric internal pressure patches used in the fullcylinder assessment.
+
+Table 16: Non-axisymmetric pressure-patch strain-energy errors relative to the H20 reference solution.
+Nθ Element
+DOF
+eU
+8
+8
+8
+8
+8
+
+proposed8
+trig12
+trig18
+H8
+H20
+
+360
+720
+1296
+360
+1248
+
+5.117 × 10−1
+1.323 × 10−1
+1.146 × 10−1
+4.875 × 10−1
+1.181 × 10−1
+
+16
+16
+16
+16
+16
+
+proposed8
+trig12
+trig18
+H8
+H20
+
+720
+1440
+2592
+720
+2496
+
+2.571 × 10−1
+3.672 × 10−2
+1.352 × 10−2
+2.207 × 10−1
+1.306 × 10−2
+
+32
+32
+32
+32
+32
+
+proposed8
+trig12
+trig18
+H8
+H20
+
+1440
+2880
+5184
+1440
+4992
+
+1.018 × 10−1
+2.712 × 10−2
+3.217 × 10−3
+8.444 × 10−2
+7.857 × 10−4
+
+64
+64
+64
+64
+64
+
+proposed8
+trig12
+trig18
+H8
+H20
+
+2880
+5760
+10368
+2880
+9984
+
+4.663 × 10−2
+2.651 × 10−2
+2.554 × 10−3
+4.139 × 10−2
+0
+
+30
+
+Table 17: Non-axisymmetric pressure-patch nodal displacement errors relative to the H20 reference
+solution.
+Nθ Element
+DOF
+eu
+8
+8
+8
+8
+8
+
+proposed8
+trig12
+trig18
+H8
+H20
+
+360
+720
+1296
+360
+1248
+
+4.607 × 10−1
+8.211 × 10−2
+7.279 × 10−2
+4.022 × 10−1
+6.970 × 10−2
+
+16
+16
+16
+16
+16
+
+proposed8
+trig12
+trig18
+H8
+H20
+
+720
+1440
+2592
+720
+2496
+
+2.477 × 10−1
+2.302 × 10−2
+1.472 × 10−2
+1.570 × 10−1
+6.081 × 10−3
+
+32
+32
+32
+32
+32
+
+proposed8
+trig12
+trig18
+H8
+H20
+
+1440
+2880
+5184
+1440
+4992
+
+1.155 × 10−1
+1.902 × 10−2
+1.339 × 10−2
+5.687 × 10−2
+4.507 × 10−4
+
+64
+64
+64
+64
+64
+
+proposed8
+trig12
+trig18
+H8
+H20
+
+2880
+5760
+10368
+2880
+9984
+
+4.941 × 10−2
+1.874 × 10−2
+1.341 × 10−2
+2.828 × 10−2
+2.234 × 10−16
+
+proposed8
+trig12
+trig18
+H8
+H20
+
+10 1
+
+10 2
+
+10 1
+relative nodal displacement error
+
+relative strain energy error
+
+non-axisymmetric pressure-patch benchmark
+10 3
+10 5
+10 7
+10 9
+10 11
+10 13
+10 15
+
+10 3
+103
+total displacement DOF
+
+104
+
+proposed8
+trig12
+trig18
+H8
+H20
+
+103
+total displacement DOF
+
+104
+
+Figure 18: DOF-efficiency comparison for the non-axisymmetric pressure-patch assessment. The
+curves show observed error trends relative to the finite H20 reference solution. Trig12 improves
+the low-order response under smooth non-axisymmetric pressure, and trig18 further reduces the
+strain-energy error, while H20 remains the reference-quality discretization.
+
+31
+
+The pressure-patch assessment confirms that the trigonometric angular basis is not limited
+to the axisymmetric Lame stress field. At Nθ = 16, trig12 gives eU = 3.672 × 10−2 and eu =
+2.302 × 10−2 , whereas proposed8 gives 2.571 × 10−1 and 2.477 × 10−1 , and H8 gives 2.207 × 10−1
+and 1.570 × 10−1 . The radial-quadratic trig18 extension gives eU = 1.352 × 10−2 and eu = 1.472 ×
+10−2 at the same angular division, close to the H20 energy error of 1.306 × 10−2 . At Nθ = 64,
+the trig18 energy error is 2.554 × 10−3 , below trig12, proposed8, and H8, while H20 remains
+the reference-quality discretization. The result should be read as a scope-delimiting cylindrical
+assessment: the trigonometric sector improves the low-order cylindrical response under smooth
+non-axisymmetric pressure, and radial-quadratic interpolation can improve the energy response,
+but it is not a substitute for a richer high-order discretization when general deformation content is
+important.
+Table 18: Reference-solution stability checks for the H20-reference cylindrical assessments.
+Benchmark
+non-axisymmetric pressure patch
+finite-length end effects
+
+4.7
+
+Ref. Nθ
+64
+32
+
+Ref. DOF
+9984
+8835
+
+Check Nθ
+48
+24
+
+Energy diff.
+1.289e-04
+2.663e-08
+
+Discussion of the Benchmark Results
+
+The results show that the trigonometric angular interpolation changes the character of the sector formulation. The earlier eight-node sector baseline had exact circular geometry but lacked the
+Cartesian coordinate reproduction needed for rigid rotations and constant strain states. The poly12
+ablation shows that a quadratic polynomial angular interpolation with the same twelve-node topology reduces but does not remove this incompatibility. The new trigonometric twelve-node sector
+element keeps the exact cylindrical geometry and restores these basic finite element diagnostics.
+This makes the formulation substantially easier to defend as a finite element than the lower-order
+baseline.
+For the Lame benchmark, the trigonometric element is especially effective because the geometry,
+loading, boundary conditions, and analytical stress field are aligned with cylindrical coordinates.
+The low errors obtained with one circumferential sector should therefore be interpreted within this
+target class. The finite-length and pressure-patch assessments broaden the evidence but do not
+turn the formulation into a general-purpose solid element. Near-incompressible material response,
+nonuniform sector-angle transition meshes, and a patch-consistent treatment of cells adjacent to
+the cylinder axis remain important topics for future work. Bending-dominated shell-type problems
+are outside the present scope unless additional assumed-strain, shell, or higher-order mechanisms
+are introduced.
+
+5
+
+Conclusions
+
+This paper developed a trigonometric natural-coordinate sector element for cylindrical stress analysis. The motivation was the incompatibility between exact circular geometry and low-order polynomial interpolation in the angular natural coordinate. A two-node linear angular interpolation
+cannot reproduce the Cartesian coordinate functions cos θ and sin θ over a sector, which explains
+why the earlier eight-node cylindrical-coordinate sector baseline preserved rigid translations but
+failed Cartesian rigid rotations and a general constant-strain patch.
+To remove this mismatch, a three-point trigonometric angular basis was introduced. The basis
+reproduces 1, cos θ, and sin θ exactly over each sector. The formulation was first written as a
+32
+
+six-node two-dimensional annular sector plate element, where the natural-domain construction
+and shape functions are easiest to see. Tensor product with a linear axial interpolation then
+gives a twelve-node three-dimensional solid sector element. The resulting solid element uses only
+translational nodal degrees of freedom, standard three-dimensional elasticity, and a consistent radial
+pressure load vector on the inner cylindrical surface.
+The effect of this interpolation choice is first seen in the single-element diagnostics. The eightnode sector baseline has three zero-energy modes, a finite rotational mode energy, and a constantstrain patch error of order 10−1 . The trigonometric twelve-node sector element has six zero-energy
+rigid-body modes, rotational energy of order 10−17 , and a constant-strain patch error of order 10−16 ,
+comparable to standard H8 and H20 elements. An angular-basis ablation further shows that the improvement is not simply a consequence of the twelve-node topology: a twelve-node exact-geometry
+sector with a quadratic polynomial angular basis reduces the circular-coordinate reproduction error
+but still has only three zero-energy modes and finite rigid-rotation and patch errors. Multi-element
+patch tests keep the rigid-rotation and Cartesian affine-patch errors at round-off level, and sectorangle and quadrature studies identify the need for a stable half-angle implementation and at least
+four-point quadrature for the non-polynomial trigonometric basis.
+The Lame thick-cylinder benchmark further demonstrates the benefit of the trigonometric angular interpolation for cylindrical stress analysis. With 12 radial divisions, one axial division, and
+only one circumferential sector over a quarter cylinder, the trigonometric element gives radial displacement, hoop stress, and von Mises stress errors of 7.874 × 10−4 , 2.342 × 10−4 , and 1.597 × 10−4 ,
+respectively. These errors are much smaller than those of the eight-node sector baseline and H8.
+The volume-integrated stress error is also reduced to 4.825 × 10−2 for this coarse angular mesh.
+Radial refinement with one circumferential sector reduces the remaining errors further, indicating
+that the angular error has been strongly suppressed and that the dominant residual error in this
+benchmark is through-thickness resolution.
+This interpretation is supported by the radial-quadratic eighteen-node extension, denoted by
+trig18. The extension preserves the same trigonometric angular reproduction but replaces the linear
+radial interpolation by a quadratic radial basis. With 13 radial node lines and one circumferential
+sector in the Lame benchmark, trig18 reduces the volume-integrated stress error from 4.825 × 10−2
+for trig12 to 5.133×10−3 and reduces the energy-norm error from 3.385×10−2 to 3.601×10−3 . In the
+coupled radial-angular refinement study, the trig18 stress and energy-norm errors nearly coincide
+with H20 for matched radial node lines. Thus trig18 is not presented as a separate general-purpose
+element family, but it shows that the coordinate-reproducing angular construction can be combined
+with higher radial interpolation when stronger stress convergence is required.
+Additional cylindrical assessments broaden the numerical evidence beyond the axisymmetric
+Lame solution. In the finite-length open-ended cylinder, trig12 gives a lower strain-energy error
+than proposed8 and H8 for the tested angular meshes, and trig18 reduces the strain-energy error to
+near the H20 level for the same cylindrical assessment. In the self-equilibrated non-axisymmetric
+pressure-patch problem, trig12 substantially reduces the low-order energy and displacement errors
+relative to proposed8 and H8; trig18 further reduces the strain-energy error, reaching 2.554 × 10−3
+at Nθ = 64. H20 nevertheless remains the reference-quality discretization, especially for general
+displacement accuracy. These examples support the intended use of the formulation as a cylindrical
+stress-analysis tool rather than as a universal high-order solid element.
+Overall, the main contribution is not simply a higher-node shape-function set. The formulation uses a geometry-aware interpolation space that contains the circular coordinate functions
+needed by the sector geometry. This gives exact circular geometry reproduction, restores the basic
+affine completeness diagnostics, improves the observed angular-refinement behavior in the cylindrical benchmarks considered here, and gives competitive stress accuracy with fewer degrees of
+33
+
+freedom than H20 in coarse angular sector meshes. The trig18 study further clarifies that the
+flat angular-refinement curves of trig12 are mainly a radial-order limitation, not a failure of the
+trigonometric angular construction. The proposed element should still be interpreted as a specialized geometry-fitted sector element, not as a general-purpose replacement for arbitrary hexahedral
+meshes. Its strengths are exact annular geometry, natural radial pressure loading, rigid-body consistency, constant-strain patch consistency, and efficient stress prediction for cylindrical domains
+aligned with the element coordinates. H20 remains more flexible and can be more accurate in displacement for general meshes because of its richer polynomial space and larger number of degrees
+of freedom.
+An optional ten-node transition element was also recorded for coupling a six-node trigonometric
+face to a four-node H8-compatible face. Its diagnostic patch errors are at round-off level, but full
+transition-layer meshing and benchmark studies are left as implementation extensions. A limited
+homothetic elliptic-sector extension is included only as an appendix note; it should not be read as
+part of the main circular-cylinder validation.
+Future work should address near-incompressible material response, nonuniform sector-angle
+transition meshes, and patch-consistent treatment of cells adjacent to the cylinder axis. The same
+geometry-aware interpolation idea may also be extended to shell, axisymmetric, and other curved
+finite elements. Bending-dominated shell benchmarks require additional mechanisms beyond the
+present translational solid sector form, such as assumed-strain interpolation, shell kinematics, or
+higher-order enrichment.
+
+A
+
+Auxiliary Center-Filled Collapsed Sector Cell
+
+The formulation in the main text is restricted to annular sectors with Ri > 0. If a disk-like region
+containing the cylinder axis must be meshed, the annular sector element should not be used as
+the limiting case Ri → 0. A separate collapsed-coordinate sector cell may instead be used as an
+auxiliary mesh-filling option. This auxiliary cell is not patch-consistent in the same sense as the
+trigonometric annular sector element and is not used in the benchmark examples of the present
+study.
+
+A.1
+
+Two-Dimensional Collapsed Sector Cell
+
+The two-dimensional collapsed sector cell has one node at the sector center and two nodes on the
+circular arc. It is defined over the same natural coordinate range 0 ≤ r ≤ 1 and 0 ≤ s ≤ 1, but the
+natural edge r = 0 is collapsed to a point. The shape functions are
+N1 = 1 − r,
+
+N2 = r(1 − s),
+
+N3 = rs.
+
+(81)
+
+The mapping is
+R(r) = Ro r,
+
+θ(s) = θs + ϕs,
+
+(82)
+
+and the Jacobian determinant is
+det J = Ro2 ϕr.
+
+(83)
+
+The coordinate mapping is singular at the collapsed center point. In the numerical implementation,
+quadrature points are placed strictly inside the natural domain, so the singular point at r = 0 is
+not sampled directly and the area measure remains integrable.
+
+34
+
+A.2
+
+Six-Node Cylindrical Extension
+
+The axial extension of the collapsed sector cell gives a six-node cylindrical sector solid. The node
+ordering is shown in Table 19. The center nodes are independent of s in the physical mapping
+because the line r = 0 collapses to the cylinder axis.
+Table 19: Node ordering of the six-node collapsed cylindrical sector solid.
+Node r
+s
+t
+Physical location
+1
+0 arbitrary 0 center axis, bottom
+2
+1
+0
+0
+arc start, bottom
+3
+1
+1
+0
+arc end, bottom
+4
+0 arbitrary 1
+center axis, top
+5
+1
+0
+1
+arc start, top
+6
+1
+1
+1
+arc end, top
+The six shape functions are
+N1 = (1 − r)(1 − t), N2 = r(1 − s)(1 − t), N3 = rs(1 − t),
+N4 = (1 − r)t,
+
+N5 = r(1 − s)t,
+
+N6 = rst.
+
+θ(s) = θs + ϕs,
+
+z(t) = zb + hz t,
+
+(84)
+
+The cylindrical mapping is
+R(r) = Ro r,
+
+(85)
+
+with Jacobian determinant
+J = Ro2 ϕhz r.
+(a) Center-filled 2D cells
+
+(86)
+(b) Six-node collapsed solid
+
+extruded in z
+
+center node
+
+center axis
+
+Figure 19: Center-filled collapsed sector mesh in two dimensions and its six-node cylindrical sector
+solid extension.
+
+A.3
+
+Diagnostic Checks
+
+Table 20 summarizes basic diagnostic checks for the optional collapsed cells. The area and volume
+measures are recovered to numerical precision and rigid translations have negligible strain energy.
+35
+
+However, these auxiliary collapsed cells use the simpler linear angular interpolation in Eq. (81);
+unlike the trigonometric annular sector element in the main text, they do not exactly reproduce
+Cartesian rigid rotations or a general constant-strain patch. They are therefore introduced only
+as mesh-filling cells near the center axis, not as independently validated general-purpose finite
+elements.
+Table 20: Diagnostic checks for the auxiliary center-filled collapsed cells.
+Cell
+Measure error Translation energy Rotation energy Patch error
+2D collapsed sector
+1.281e-16
+6.444e-17
+2.663e-02
+1.689e-01
+3D collapsed sector solid
+0.000e+00
+4.465e-17
+1.288e-02
+1.390e-01
+
+B
+
+Feasibility Notes for Shell-Type Benchmarks
+
+Two additional shell-type benchmark geometries were examined during preparation but are not
+used as quantitative benchmarks in the main text. They are documented here only to clarify the
+boundary of the present formulation.
+
+B.1
+
+Pinched Cylinder with Rigid End Diaphragms
+
+The classical pinched cylinder with rigid end diaphragms is commonly used to test membranebending coupling in shell elements [33, 34]. The reference shell problem has length L = 600,
+radius R = 300, thickness t = 3, Young’s modulus E = 3.0 × 106 , Poisson’s ratio ν = 0.3, and
+two opposite point loads of magnitude P = 1 applied at the cylinder midspan. The published
+loaded-point displacement is approximately 1.825 × 10−5 .
+A solid-discretized pinched-cylinder adaptation was examined using the present translational
+solid meshes. However, the fine H20 solid model did not reproduce the published shell reference
+with sufficient stability. The finest H20 solid solution used here gave a loaded-point displacement
+of 2.771 × 10−6 , which is only 1.518 × 10−1 of the published shell value, and the H20 stability check
+between the two finest solid meshes gave a relative difference of 4.586 × 10−1 . Therefore, this case
+is not used as a quantitative benchmark in the main text.
+The discrepancy is attributed mainly to the benchmark adaptation rather than to the proposed
+formulation alone. A translational solid model does not directly reproduce the shell diaphragm and
+rotational boundary conditions, and the point load must be regularized over a small solid-surface
+patch. A meaningful comparison would require a carefully controlled shell-to-solid benchmark
+design with sufficient through-thickness resolution or enhanced strain technology.
+
+B.2
+
+Scordelis–Lo Roof
+
+The Scordelis–Lo roof is another important shell obstacle-course benchmark. The present code can
+generate an open cylindrical sector solid, so the geometry itself is possible. However, a meaningful
+Scordelis–Lo adaptation would require shell-like diaphragm behavior, gravity loading, and sufficient
+through-thickness resolution or assumed-strain technology to avoid turning the example primarily
+into a low-order solid locking study. Since the present paper deliberately keeps a translational solid
+formulation and does not introduce shell kinematics or assumed-strain treatment, the Scordelis–Lo
+roof is not included as a production benchmark in this version.
+
+36
+
+C
+
+Optional Transition Element for Coupling to H8 Meshes
+
+The trigonometric solid sector element has a different face-node pattern from a standard H8 element
+on faces where the angular interpolation is active. The angular end faces, s = 0 and s = 1, contain
+2 × 2 nodes and can be connected directly to an H8 face. By contrast, the radial faces r = 0 and
+r = 1 and the top and bottom faces contain the three angular nodes s = 0, 1/2, 1 and therefore have
+3 × 2 nodes. This appendix records an optional transition element that connects such a six-node
+trigonometric face to a four-node bilinear H8 face.
+
+Trig-to-H8 transition element concept
+trig face
+3 angular nodes
+
+H8 face
+2 angular nodes
+
+transition10
+blend
+trig12 region
+
+H8 region
+
+s
+ξ
+
+Figure 20: Conceptual transition element connecting a trigonometric face with three angular nodes
+to an H8-compatible face with two angular nodes.
+
+C.1
+
+Two-Dimensional Prototype
+
+Let ξ denote the transition coordinate, with ξ = 0 on the trigonometric edge and ξ = 1 on the
+linear edge. The angular coordinate remains 0 ≤ s ≤ 1. A five-node transition interpolation is
+NbT (ξ, s) = (1 − ξ)Ψb (s),
+
+b = 1, 2, 3,
+
+(87)
+
+N5T (ξ, s) = ξs,
+
+(88)
+
+on the trigonometric side, and
+N4T (ξ, s) = ξ(1 − s),
+on the linear side. Since
+
+P3
+
+b=1 Ψb (s) = 1, the partition of unity follows as
+
+5
+X
+A=1
+
+NAT = (1 − ξ)
+
+3
+X
+
+Ψb (s) + ξ[(1 − s) + s] = 1.
+
+(89)
+
+b=1
+
+Thus the transition interpolation blends a trigonometric edge with a linear edge without introducing
+hanging-node constraints.
+37
+
+C.2
+
+Ten-Node Solid Transition
+
+The three-dimensional transition element is obtained by tensor product with the axial functions
+M1 (t) = 1 − t,
+
+M2 (t) = t.
+
+(90)
+
+The six shape functions associated with the trigonometric face are
+T 10
+Nbc
+(ξ, s, t) = (1 − ξ)Ψb (s)Mc (t),
+
+b = 1, 2, 3,
+
+c = 1, 2,
+
+(91)
+
+and the four shape functions associated with the H8-compatible linear face are
+b T 10 (ξ, s, t) = ξLa (s)Mc (t),
+N
+ac
+
+a = 1, 2,
+
+c = 1, 2,
+
+(92)
+
+where L1 (s) = 1 − s and L2 (s) = s. The element has ten nodes in total. On the ξ = 0 face it
+reduces to the six-node trigonometric face interpolation, while on the ξ = 1 face it reduces to a
+four-node bilinear face interpolation compatible with H8.
+The transition element is used isoparametrically:
+X
+X
+x(ξ, s, t) =
+NAT 10 (ξ, s, t)xA ,
+u(ξ, s, t) =
+NAT 10 (ξ, s, t)uA .
+(93)
+A
+
+A
+
+Therefore, if the nodal displacements are sampled from a Cartesian affine field,
+uA = AxA + b,
+
+(94)
+
+u(ξ, s, t) = Ax(ξ, s, t) + b,
+
+(95)
+
+the interpolated displacement satisfies
+
+because of partition of unity and the use of the same basis for geometry and displacement interpolation. This is the reason the transition element is preferable to a simple mid-node constraint such as
+setting the trigonometric mid-node displacement to the average of the two end-node displacements.
+Such a constraint is easy to impose but does not make the trigonometric and bilinear face fields
+identical over the full interface.
+
+C.3
+
+Diagnostic Check
+
+Table 21 summarizes a diagnostic check of the ten-node transition element. The transition face
+is matched to a quarter-annular trigonometric sector face, and the opposite face is matched to a
+straight H8 face. The table reports the partition and nodal interpolation errors, the minimum
+Jacobian determinant in the transition element, the normalized rigid translation and rotation energies, the transition-element affine-patch error, and a mixed patch error computed over a trig12–
+transition10–H8 assembly under a Cartesian affine displacement field.
+Table 21: Diagnostic checks for the optional ten-node transition element.
+Case
+transition10
+
+part. err.
+2.220 × 10−16
+
+nodal err.
+0
+
+min J
+2.015 × 10−1
+
+btrans
+E
+1.076 × 10−16
+
+brot
+E
+5.542 × 10−17
+
+10
+eT
+patch
+9.987 × 10−16
+
+emix
+patch
+4.361 × 10−16
+
+The errors remain at round-off level for this diagnostic patch. This result supports the feasibility
+of conforming coupling between a trigonometric sector region and a standard H8 region. A full
+meshing strategy with transition layers, mesh-quality criteria, and production benchmark studies
+is left as an implementation extension rather than a main claim of this paper.
+38
+
+D
+
+Optional Homothetic Elliptic-Sector Extension
+
+The same angular basis can be used for a limited homothetic elliptic sector extension. This extension
+is separated from the main circular formulation because the pressure direction and surface measure
+are no longer radial in the cylindrical sense. Let the inner elliptic boundary have semi-axes ai and
+bi , and let the outer boundary have semi-axes ao and bo . The angular range is θs ≤ θ ≤ θe , and
+the axial coordinates are zb ≤ z ≤ zt . Define
+
+a(r) = ai + ha r,
+
+θ(s) = θs + ϕs,
+
+ϕ = θe − θs ,
+
+b(r) = bi + hb r,
+
+ha = ao − ai ,
+
+(96)
+hb = bo − bi ,
+
+(97)
+
+and
+z(t) = zb + hz t.
+
+(98)
+
+The homothetic elliptic sector mapping is
+x(r, s, t) = xc + a(r) cos θ(s),
+
+y(r, s, t) = yc + b(r) sin θ(s),
+
+z(r, s, t) = zb + hz t.
+
+(99)
+
+The circular sector is recovered when a(r) = b(r) = R(r). Since x and y remain in the span of
+1, cos θ, and sin θ multiplied by the linear radial functions, the twelve-node trigonometric tensorproduct interpolation reproduces this geometry exactly from the nodal coordinates. Consequently,
+Cartesian rigid-body rotations and Cartesian constant-strain fields remain representable for this
+elliptic sector family.
+(a) Circular limit
+
+(b) Homothetic elliptic sector
+
+bo
+
+bi
+
+ai
+
+ao
+
+Figure 21: Homothetic elliptic-sector extension and its circular limit. The extension preserves the
+trigonometric angular coordinate reproduction but requires normal-traction integration rather than
+the circular radial pressure formula.
+The analytic Jacobian for Eq. (99) is
+
+
+ha cos θ −a(r)ϕ sin θ 0
+0 ,
+Jell =  hb sin θ b(r)ϕ cos θ
+0
+0
+hz
+
+(100)
+
+and its determinant is
+
+
+Jell = hz ϕ ha b(r) cos2 θ + hb a(r) sin2 θ .
+39
+
+(101)
+
+For the circular specialization, a(r) = b(r) = R(r) and ha = hb = hR , so Eq. (101) reduces to
+Jell = hR ϕhz R(r),
+
+(102)
+
+which is the cylindrical determinant in Eq. (52). The elliptic determinant is positive if ha > 0,
+hb > 0, a(r) > 0, b(r) > 0, hz > 0, and ϕ > 0.
+For pressure on the inner elliptic surface, the circular radial pressure load in Eq. (67) must be
+replaced by a normal-traction surface integration. On r = 0,
+
+T
+xi (s, t) = xc + ai cos θ(s) yc + bi sin θ(s) zb + hz t .
+(103)
+The surface tangents are
+
+T
+xi,s = −ai ϕ sin θ bi ϕ cos θ 0 ,
+
+T
+
+xi,t = 0 0 hz .
+
+With the sign chosen so that the pressure acts from the inner cavity into the material,
+
+
+bi ϕhz cos θ
+n dΓ = xi,s × xi,t ds dt = ai ϕhz sin θ  ds dt.
+0
+
+(104)
+
+(105)
+
+If the opposite cross-product order is used in an implementation, the sign must be reversed. The
+consistent inner pressure load is therefore
+
+
+Z 1Z 1
+bi ϕhz cos θ(s)
+p
+=
+NT (0, s, t)p ai ϕhz sin θ(s) ds dt.
+(106)
+fe,ell
+0
+0
+0
+When ai = bi = Ri , Eq. (106) reduces to the circular pressure load in Eq. (67).
+This elliptic extension should not be interpreted as a general arbitrary curved-boundary formulation. It is exact for the homothetic elliptic sectors considered here, where the boundaries are
+described by linearly interpolated semi-axes and the Cartesian coordinates remain proportional to
+cos θ and sin θ.
+General offset curves, arbitrary curved boundaries, or CAD-defined geometries would require
+additional geometry functions, higher trigonometric harmonics, or CAD-, IGA-, or NEFEM-type
+geometry descriptions.
+
+References
+[1] T. Muttaqie, S. H. Park, J. M. Sohn, S. R. Cho, I. S. Nho, S. Han, P. S. Lee, and Y. S. Cho.
+Experimental investigations on the implosion characteristics of thin cylindrical aluminiumalloy tubes. International Journal of Solids and Structures, 200–201:64–82, 2020. doi: 10.
+1016/j.ijsolstr.2020.05.008.
+[2] D. S. Malkus and T. J. R. Hughes. Mixed finite element methods–reduced and selective
+integration techniques: A unification of concepts. Computer Methods in Applied Mechanics
+and Engineering, 15(1):63–81, 1978. doi: 10.1016/0045-7825(78)90005-1.
+[3] T. J. R. Hughes. Generalization of selective integration procedures to anisotropic and nonlinear
+media. International Journal for Numerical Methods in Engineering, 15(9):1413–1418, 1980.
+doi: 10.1002/nme.1620150914.
+40
+
+[4] D. P. Flanagan and T. Belytschko. A uniform strain hexahedron and quadrilateral with
+orthogonal hourglass control. International Journal for Numerical Methods in Engineering, 17
+(5):679–706, 1981. doi: 10.1002/nme.1620170504.
+[5] T. H. H. Pian and K. Sumihara. Rational approach for assumed stress finite elements.
+International Journal for Numerical Methods in Engineering, 20(9):1685–1695, 1984. doi:
+10.1002/nme.1620200911.
+[6] J. C. Simo and M. S. Rifai. A class of mixed assumed strain methods and the method of
+incompatible modes. International Journal for Numerical Methods in Engineering, 29(8):
+1595–1638, 1990. doi: 10.1002/nme.1620290802.
+[7] J. C. Simo and F. Armero. Geometrically non-linear enhanced strain mixed methods and the
+method of incompatible modes. International Journal for Numerical Methods in Engineering,
+33(7):1413–1449, 1992. doi: 10.1002/nme.1620330705.
+[8] T. Belytschko and L. P. Bindeman. Assumed strain stabilization of the eight node hexahedral
+element. Computer Methods in Applied Mechanics and Engineering, 105(2):225–260, 1993. doi:
+10.1016/0045-7825(93)90124-G.
+[9] E. N. Dvorkin and K. J. Bathe. A continuum mechanics based four-node shell element for general non-linear analysis. Engineering Computations, 1(1):77–88, 1984. doi: 10.1108/eb023562.
+[10] K. J. Bathe and E. N. Dvorkin. A formulation of general shell elements–the use of mixed interpolation of tensorial components. International Journal for Numerical Methods in Engineering,
+22(3):697–722, 1986. doi: 10.1002/nme.1620220312.
+[11] Y. Lee, K. Yoon, and P. S. Lee. Improving the MITC3 shell finite element by using the
+Hellinger–Reissner principle. Computers and Structures, 110–111:93–106, 2012. doi: 10.1016/
+j.compstruc.2012.07.004.
+[12] Y. Ko, P. S. Lee, and K. J. Bathe. A new 4-node MITC element for analysis of two-dimensional
+solids and its formulation in a shell element. Computers and Structures, 192:34–49, 2017. doi:
+10.1016/j.compstruc.2017.07.003.
+[13] Y. Ko, P. S. Lee, and K. J. Bathe. A new MITC4+ shell element. Computers and Structures,
+182:404–418, 2017. doi: 10.1016/j.compstruc.2016.11.004.
+[14] Y. Ko and P. S. Lee. A 6-node triangular solid-shell element for linear and nonlinear analysis.
+International Journal for Numerical Methods in Engineering, 111:1203–1230, 2017. doi: 10.
+1002/nme.5498.
+[15] H. G. Choi and P. S. Lee. Towards improving the 2d-MITC4 element for analysis of plane stress
+and strain problems. Computers and Structures, 275:106933, 2023. doi: 10.1016/j.compstruc.
+2022.106933.
+[16] R. L. Taylor, J. C. Simo, O. C. Zienkiewicz, and A. C. H. Chan. The patch test–a condition
+for assessing FEM convergence. International Journal for Numerical Methods in Engineering,
+22(1):39–62, 1986. doi: 10.1002/nme.1620220105.
+[17] R. H. MacNeal and R. L. Harder. A proposed standard set of problems to test finite element accuracy. Finite Elements in Analysis and Design, 1(1):3–20, 1985. doi:
+10.1016/0168-874X(85)90003-4.
+41
+
+[18] J. Jung, H. Jun, and P. S. Lee. Self-updated four-node finite element using deep learning.
+Computational Mechanics, 69:23–44, 2022. doi: 10.1007/s00466-021-02081-7.
+[19] S. Park, J. Jung, and P. S. Lee. Towards improving the self-updated four-node finite element.
+Computers and Structures, 321:108014, 2026. doi: 10.1016/j.compstruc.2025.108014.
+[20] J. M. Melenk and I. Babuška. The partition of unity finite element method: Basic theory and
+applications. Computer Methods in Applied Mechanics and Engineering, 139(1–4):289–314,
+1996. doi: 10.1016/S0045-7825(96)01087-0.
+[21] H. M. Jeon, P. S. Lee, and K. J. Bathe. The MITC3 shell finite element enriched by interpolation covers. Computers and Structures, 134:128–142, 2014. doi: 10.1016/j.compstruc.2013.
+12.003.
+[22] H. Jun, K. Yoon, P. S. Lee, and K. J. Bathe. The MITC3+ shell element enriched in membrane displacements by interpolation covers. Computer Methods in Applied Mechanics and
+Engineering, 337:458–480, 2018. doi: 10.1016/j.cma.2018.04.007.
+[23] S. Kim and P. S. Lee. A new enriched 4-node 2d solid finite element free from the linear
+dependence problem. Computers and Structures, 202:25–43, 2018. doi: 10.1016/j.compstruc.
+2018.03.001.
+[24] S. Kim and P. S. Lee. New enriched 3d solid finite elements: 8-node hexahedral, 6-node
+prismatic, and 5-node pyramidal elements. Computers and Structures, 216:40–63, 2019. doi:
+10.1016/j.compstruc.2018.12.002.
+[25] I. Ergatoudis, B. M. Irons, and O. C. Zienkiewicz. Curved, isoparametric, “quadrilateral”
+elements for finite element analysis. International Journal of Solids and Structures, 4(1):
+31–42, 1968. doi: 10.1016/0020-7683(68)90031-0.
+[26] T. J. R. Hughes, J. A. Cottrell, and Y. Bazilevs. Isogeometric analysis: CAD, finite elements,
+NURBS, exact geometry and mesh refinement. Computer Methods in Applied Mechanics and
+Engineering, 194(39–41):4135–4195, 2005. doi: 10.1016/j.cma.2004.10.008.
+[27] M. J. Borden, M. A. Scott, J. A. Evans, and T. J. R. Hughes. Isogeometric finite element
+data structures based on Bezier extraction of NURBS. International Journal for Numerical
+Methods in Engineering, 87(1–5):15–47, 2011. doi: 10.1002/nme.2968.
+[28] R. Sevilla, S. Fernandez-Mendez, and A. Huerta. NURBS-enhanced finite element method
+(NEFEM). International Journal for Numerical Methods in Engineering, 76(1):56–83, 2008.
+doi: 10.1002/nme.2311.
+[29] M. D. Olson and G. M. Lindberg. Annular and circular sector finite elements for plate bending.
+International Journal of Mechanical Sciences, 12(1):17–33, 1970. doi: 10.1016/0020-7403(70)
+90003-2.
+[30] A. Houmat. Three-dimensional hierarchical finite element free vibration analysis of annular
+sector plates. Journal of Sound and Vibration, 276(1–2):181–193, 2004. doi: 10.1016/j.jsv.
+2003.07.020.
+[31] H. E. Khiouani, L. Belounar, and M. N. Houhou. A new three-dimensional sector element
+for circular curved structures analysis. Journal of Solid Mechanics, 12(1):165–174, 2020. doi:
+10.22034/jsm.2019.1867106.1430.
+42
+
+[32] H. Saffari and R. Tabatabaei. A finite circular arch element based on trigonometric shape
+functions. Mathematical Problems in Engineering, 2007:1–19, 2007. doi: 10.1155/2007/78507.
+[33] M. L. Bucalem and K. J. Bathe. Higher-order MITC general shell elements. International
+Journal for Numerical Methods in Engineering, 36(21):3729–3754, 1993. doi: 10.1002/nme.
+1620362109.
+[34] Y. Ko, Y. Lee, P. S. Lee, and K. J. Bathe. Performance of the MITC3+ and MITC4+ shell
+elements in widely-used benchmark problems. Computers and Structures, 193:187–206, 2017.
+doi: 10.1016/j.compstruc.2017.08.003.
+
+43
+
+

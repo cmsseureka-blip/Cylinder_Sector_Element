@@ -1,0 +1,19 @@
+\subsection{Scope-Delimiting Curved-Beam Assessment}
+
+As a final scope-delimiting check, the curved cantilever beam from the standard benchmark set of MacNeal and Harder \cite{MacNealHarder1985} is considered. This problem is intentionally outside the primary target class of the present formulation because it is bending-dominated and uses a thin solid discretization with only translational degrees of freedom. The model is a $90^\circ$ circular beam with inner radius $4.12$, outer radius $4.32$, depth $0.10$, Young's modulus $E=10^7$, and Poisson's ratio $\nu=0.25$. One end is clamped and a unit resultant force is applied at the free end. The reference tip displacements are $u_y=0.08734$ for the in-plane load and $u_z=0.5022$ for the out-of-plane load.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.74\textwidth]{../output/cylindrical_sector_literature_benchmarks/curved_beam_model_bc.png}
+  \caption{Curved cantilever beam geometry, clamped end, and free-end loading used as a scope-delimiting assessment.}
+  \label{fig:curved_beam_model_bc}
+\end{figure}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.86\textwidth]{../output/cylindrical_sector_literature_benchmarks/curved_beam_error_vs_dof.png}
+  \caption{Curved beam tip-displacement error versus total displacement degrees of freedom. The plot is used only to delimit the range of applicability of the present low-order formulation.}
+  \label{fig:curved_beam_error_vs_dof}
+\end{figure}
+
+At $N_\theta=24$, the proposed formulation gives relative tip-displacement errors of $7.539\times10^{-1}$ for the in-plane load and $7.404\times10^{-1}$ for the out-of-plane load. The H8 element is also stiff, but gives smaller errors of $4.505\times10^{-1}$ and $5.895\times10^{-1}$, while H20 gives errors of $1.034\times10^{-2}$ and $5.169\times10^{-2}$. These results are not used as evidence against the constrained thick-cylinder stress-analysis results reported above. Rather, they show that bending-dominated curved solids require additional kinematic, assumed-strain, or higher-order interpolation enhancements beyond the present low-order geometry-fitted sector formulation.

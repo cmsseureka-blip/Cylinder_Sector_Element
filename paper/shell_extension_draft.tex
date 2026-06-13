@@ -1,0 +1,673 @@
+\documentclass[11pt]{article}
+
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage[numbers,sort&compress]{natbib}
+\usepackage[colorlinks=true,linkcolor=blue,citecolor=blue,urlcolor=blue]{hyperref}
+
+\title{A Trigonometric Annular Sector Shell Prototype with Projected and MITC-Style Transverse-Shear Treatments: A Technical Note}
+\author{Draft}
+\date{}
+
+\begin{document}
+
+\maketitle
+
+\begin{abstract}
+This technical note extends the trigonometric annular sector interpolation used in the companion solid-element study to a shell mid-surface prototype.  The goal is not to claim a production-quality general shell element, but to establish and stress-test a geometry-fitted annular-sector flat-shell formulation using the basic verification habits emphasized in the KAIST CMSS shell-element literature.  The proposed prototype uses a six-node trigonometric annular sector mid-surface and a five-degree-of-freedom Reissner--Mindlin flat-shell kinematic description with nodal variables $(u,v,w,\beta_x,\beta_y)$.  The trigonometric angular basis exactly reproduces $1$, $\cos\theta$, and $\sin\theta$, so the circular mid-surface is represented without chordal geometry error.  The numerical evidence is separated into plate-oriented benchmarks and shell-formulation checks.  The plate benchmarks use clamped-free annular plates to study Kirchhoff-limit bending, transverse-shear locking, thickness sensitivity, and a straight-edged Q4 ablation.  For $h/R_o=0.02$, the annular plate outer-deflection error decreases from $4.245\times 10^{-1}$ to $1.056\times 10^{-2}$ under refinement.  On a fixed $8\times32$ mesh, full shear integration gives error $6.805\times10^{-1}$, the projected-stabilized treatment gives $1.056\times10^{-2}$, and a new parameter-free MITC-style covariant shear tying gives $3.868\times10^{-3}$.  The Q4 ablation shows lower trigonometric-element error at matching annular divisions, but not better degree-of-freedom efficiency.  The shell-formulation checks include zero-energy modes, membrane/bending/shear patch behavior, a prescribed Kirchhoff bending field, and a curved sector cantilever.  In the prescribed bending field, curvature is recovered to round-off accuracy and the normalized transverse-shear residual decreases to $6.887\times10^{-4}$.  Additional plate checks verify pressure resultants, quarter/full-annulus consistency, harmonic pressure response, and radial pressure-band convergence.  Setup figures are included for the main plate and shell examples to make the boundary, loading, and prescribed-field conditions explicit.  The pinched thin cylinder and hemispherical-shell problems are added as future curved-shell benchmark targets, not as present validation cases.  The results position the element as a useful annular-sector shell prototype and motivate the next stage: formalizing the MITC-style tying rule and extending it to true curved-shell kinematics.
+\end{abstract}
+
+\section{Introduction}
+
+Shell finite elements remain difficult because they must represent membrane, bending, and transverse-shear behavior reliably while avoiding locking and spurious zero-energy modes.  The CMSS shell-element literature provides a clear development pattern: formulate from continuum mechanics, test the element with basic numerical checks, and then use carefully selected shell benchmarks to reveal robustness and limitations.  Representative examples include asymptotic shell evaluation \cite{LeeBathe2002ShellAsymptotic}, MITC3 and MITC3+ improvements \cite{LeeYoonLee2012MITC3HR,LeeLeeBathe2014MITC3Plus,JeonLeeBathe2014MITC3Covers,JunYoonLeeBathe2018MITC3PlusCovers}, MITC4+ developments \cite{KoLeeBathe2016MITC4PlusPerformance,KoLeeBathe2017MITC4Plus,ChoiLee2024SimplifiedMITC4Plus}, benchmark-focused assessments \cite{KoLeeLeeBathe2017MITCBenchmarks}, and strain-smoothed shell formulations \cite{LeeLee2019StrainSmoothedMITC3Plus,LeeLeeLee2022StrainSmoothedMITC3PlusNonlinear}.
+
+The present work follows that testing philosophy for a narrower geometry-fitted objective.  The companion sector-solid formulation introduced a trigonometric angular interpolation to reproduce the circular Cartesian coordinate functions over annular sectors.  This note asks whether the same angular construction can provide a useful shell mid-surface element for circular annular plates and flat sector shells.  The immediate target is a circular annular sector surface with global flat-shell kinematics, not an arbitrary curved shell.  The element is therefore best viewed as a prototype: it verifies coordinate-compatible interpolation and basic shell patch behavior, adds projected and MITC-style locking treatments for transverse shear, compares the fitted interpolation against a straight-edged Q4 flat-shell ablation, and identifies the formal assumed-strain work still needed before claiming benchmark performance comparable to MITC-class elements.
+
+For clarity, the examples are written in two groups.  ``Plate'' results use annular plate boundary-value problems with transverse loading and Kirchhoff plate references; they are useful for bending convergence, locking, thickness sensitivity, and Q4 comparison.  ``Shell'' results use the same flat annular mid-surface but emphasize the shell kinematic fields themselves: membrane strain, curvature, transverse shear strain, rigid-body modes, and sector-cantilever bending response.  The distinction matters because good annular plate performance alone is not enough to claim a robust shell element, while the present flat-shell checks still do not replace true curved-shell benchmarks with local directors.
+
+\section{Shell Mid-Surface Interpolation}
+
+Let $(r,s)$ denote the natural coordinates on the annular sector mid-surface,
+\begin{equation}
+  0\le r\le 1,\qquad 0\le s\le 1.
+\end{equation}
+The physical radius and angle are
+\begin{equation}
+  R(r)=R_i+(R_o-R_i)r,\qquad
+  \theta(s)=\theta_s+\phi s,\qquad
+  \phi=\theta_e-\theta_s.
+\end{equation}
+The mid-surface mapping is
+\begin{equation}
+  x=x_c+R(r)\cos\theta(s),\qquad
+  y=y_c+R(r)\sin\theta(s),\qquad
+  z=0.
+\end{equation}
+
+The angular interpolation uses three points $s=0,1/2,1$.  With
+\begin{equation}
+  \alpha=\phi\left(s-\frac{1}{2}\right),\qquad a=\frac{\phi}{2},
+\end{equation}
+the angular functions are
+\begin{align}
+  \Psi_1(s)
+  &=
+  \frac{1}{2}
+  \left[
+    \frac{1-\cos\alpha}{1-\cos a}
+    -
+    \frac{\sin\alpha}{\sin a}
+  \right],
+  \nonumber\\
+  \Psi_2(s)
+  &=
+  1-\frac{1-\cos\alpha}{1-\cos a},
+  \\
+  \Psi_3(s)
+  &=
+  \frac{1}{2}
+  \left[
+    \frac{1-\cos\alpha}{1-\cos a}
+    +
+    \frac{\sin\alpha}{\sin a}
+  \right].
+  \nonumber
+\end{align}
+Together with the radial functions $L_1=1-r$ and $L_2=r$, the six shell shape functions are
+\begin{equation}
+  h_{ab}(r,s)=L_a(r)\Psi_b(s),
+  \qquad a=1,2,\quad b=1,2,3.
+\end{equation}
+The node ordering is
+\begin{equation}
+  (R_i,\theta_s),\ (R_o,\theta_s),\
+  (R_i,\theta_s+\phi/2),\ (R_o,\theta_s+\phi/2),\
+  (R_i,\theta_e),\ (R_o,\theta_e).
+\end{equation}
+As in the solid formulation, the angular functions reproduce the circular coordinate functions,
+\begin{equation}
+  \sum_{b=1}^{3}\Psi_b(s)\cos\theta_b=\cos\theta(s),\qquad
+  \sum_{b=1}^{3}\Psi_b(s)\sin\theta_b=\sin\theta(s),
+\end{equation}
+and therefore the mid-surface geometry is exactly circular within each element.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.58\textwidth]{../output/shell_extension/annular_trig_shell_element.png}
+  \caption{Six-node trigonometric annular sector shell element.  The middle angular node pair lets the element reproduce the circular coordinate functions over the sector.}
+  \label{fig:shell_element_geometry}
+\end{figure}
+
+\section{Prototype Reissner--Mindlin Shell Kinematics}
+
+Each node carries five degrees of freedom,
+\begin{equation}
+  \mathbf{d}_A=
+  \begin{bmatrix}
+    u_A & v_A & w_A & \beta_{xA} & \beta_{yA}
+  \end{bmatrix}^{T}.
+\end{equation}
+The displacement and director-rotation fields are interpolated with the same six shape functions:
+\begin{equation}
+  u=\sum_A h_A u_A,\quad
+  v=\sum_A h_A v_A,\quad
+  w=\sum_A h_A w_A,\quad
+  \beta_x=\sum_A h_A \beta_{xA},\quad
+  \beta_y=\sum_A h_A \beta_{yA}.
+\end{equation}
+The membrane strain, curvature, and transverse-shear strain vectors are
+\begin{equation}
+  \boldsymbol{\varepsilon}_m=
+  \begin{bmatrix}
+    u_{,x} & v_{,y} & u_{,y}+v_{,x}
+  \end{bmatrix}^{T},
+\end{equation}
+\begin{equation}
+  \boldsymbol{\kappa}=
+  \begin{bmatrix}
+    \beta_{x,x} & \beta_{y,y} & \beta_{x,y}+\beta_{y,x}
+  \end{bmatrix}^{T},
+\end{equation}
+and
+\begin{equation}
+  \boldsymbol{\gamma}_s=
+  \begin{bmatrix}
+    w_{,x}+\beta_x & w_{,y}+\beta_y
+  \end{bmatrix}^{T}.
+\end{equation}
+This convention makes rigid rotations about the $x$ and $y$ axes shear-free when $\beta_x=-w_{,x}$ and $\beta_y=-w_{,y}$, up to the sign convention used in the implementation.
+
+For an isotropic shell of thickness $h$, the section stiffness matrices are
+\begin{equation}
+  \mathbf{A}=h\mathbf{D}_{ps},\qquad
+  \mathbf{D}_b=\frac{h^3}{12}\mathbf{D}_{ps},
+\end{equation}
+where
+\begin{equation}
+  \mathbf{D}_{ps}
+  =
+  \frac{E}{1-\nu^2}
+  \begin{bmatrix}
+    1 & \nu & 0\\
+    \nu & 1 & 0\\
+    0 & 0 & (1-\nu)/2
+  \end{bmatrix}.
+\end{equation}
+The transverse-shear stiffness is
+\begin{equation}
+  \mathbf{S}=k_sGh
+  \begin{bmatrix}
+    1 & 0\\
+    0 & 1
+  \end{bmatrix},
+  \qquad
+  G=\frac{E}{2(1+\nu)},\qquad k_s=\frac{5}{6}.
+\end{equation}
+The element stiffness is
+\begin{equation}
+  \mathbf{K}_e =
+  \int_{\hat{\Omega}}
+  \left(
+  \mathbf{B}_m^T\mathbf{A}\mathbf{B}_m
+  +
+  \mathbf{B}_b^T\mathbf{D}_b\mathbf{B}_b
+  +
+  \mathbf{B}_s^T\mathbf{S}\mathbf{B}_s
+  \right)J\,dr\,ds.
+\end{equation}
+Full integration of the transverse-shear term is too stiff in the thin annular plate benchmark.  A projected transverse-shear treatment is therefore used as a first locking remedy.  Let
+\begin{equation}
+  A_e=\int_{\hat{\Omega}}J\,dr\,ds,
+  \qquad
+  \overline{\mathbf{B}}_s
+  =
+  \frac{1}{A_e}
+  \int_{\hat{\Omega}}
+  \mathbf{B}_s J\,dr\,ds .
+\end{equation}
+The projected shear stiffness is
+\begin{equation}
+  \mathbf{K}_s^{proj}
+  =
+  A_e\overline{\mathbf{B}}_s^T\mathbf{S}\overline{\mathbf{B}}_s .
+\end{equation}
+Pure projection removes the thin-plate overstiffness but introduces hourglass-type instability in the tested meshes.  The implemented treatment therefore adds a small stabilization of the projected-out shear modes,
+\begin{equation}
+  \mathbf{K}_s
+  =
+  \mathbf{K}_s^{proj}
+  +
+  \eta
+  \left(
+    \mathbf{K}_s^{full}
+    -
+    \mathbf{K}_s^{proj}
+  \right),
+  \qquad
+  \eta=0.005,
+  \label{eq:projected_stabilized_shear}
+\end{equation}
+where $\mathbf{K}_s^{full}$ is the conventional shear stiffness.  Thus $\eta=1$ recovers the full displacement-based shear stiffness and $\eta=0$ gives the unstable pure projected shear stiffness.  The membrane and bending terms are integrated with a four-point Gauss rule in each direction; the shear projection and stabilization terms are evaluated with a two-point rule in each direction.  Equation~\eqref{eq:projected_stabilized_shear} is a pragmatic first locking treatment, not yet a full MITC tying-field construction.
+
+As a next step, a parameter-free MITC-style covariant shear tying option is also implemented.  Define the natural covariant shear components by
+\begin{equation}
+  \begin{bmatrix}
+    \gamma_r\\
+    \gamma_s
+  \end{bmatrix}
+  =
+  \mathbf{J}^{T}
+  \begin{bmatrix}
+    \gamma_{xz}\\
+    \gamma_{yz}
+  \end{bmatrix},
+  \qquad
+  \mathbf{J}=
+  \begin{bmatrix}
+    x_{,r} & x_{,s}\\
+    y_{,r} & y_{,s}
+  \end{bmatrix}.
+\end{equation}
+The assumed radial shear $\widetilde{\gamma}_r$ is tied at the middle radius and the three angular points $s=0,1/2,1$, then interpolated with the trigonometric angular basis.  The assumed circumferential shear $\widetilde{\gamma}_s$ is tied at the six nodal natural points $(r,s)=(0,0),(1,0),(0,1/2),(1,1/2),(0,1),(1,1)$ and interpolated with the tensor product of the radial and trigonometric angular functions.  At each quadrature point, the assumed covariant shear is mapped back to Cartesian components by
+\begin{equation}
+  \widetilde{\boldsymbol{\gamma}}_{xz,yz}
+  =
+  \mathbf{J}^{-T}
+  \begin{bmatrix}
+    \widetilde{\gamma}_r\\
+    \widetilde{\gamma}_s
+  \end{bmatrix}.
+\end{equation}
+This tying rule preserves the constant Cartesian shear patch on the annular mapping, gives six rigid-body zero modes in the single-element check, and avoids the empirical scalar $\eta$.  It is still presented as an MITC-style prototype tying rule, not as a final general-shell MITC derivation.
+
+\section{Shell Formulation Diagnostics}
+
+The first diagnostic group follows the basic checks repeatedly used in CMSS shell papers: zero-energy mode count, patch tests, stiffness symmetry, isotropy, and load consistency.  The single-element test uses an annular sector with nonzero starting angle to avoid relying on coordinate-axis special cases.  The zero-energy test counts eigenvalues below $10^{-8}\lambda_{\max}$.  The patch tests prescribe exact membrane, bending, and constant transverse-shear fields from nodal values.  The isotropy test rotates the element and compares the rotated stiffness matrix with the transformed original stiffness.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Basic diagnostic tests for the trigonometric annular sector shell prototype.}
+  \label{tab:shell_basic_diagnostics}
+  \input{../output/shell_extension/shell_basic_diagnostics_table.tex}
+\end{table}
+
+Table~\ref{tab:shell_basic_diagnostics} shows that the current interpolation and projected-stabilized stiffness implementation pass the basic algebraic checks.  The six zero-energy modes correspond to three translations and three infinitesimal rotations of a flat shell.  The membrane, bending, and shear patch residuals are at round-off level.  These results support the interpolation and implementation, but they do not by themselves establish broad curved-shell robustness.
+
+\section{Plate Benchmarks: Annular Plate Bending}
+
+A clamped-free annular plate under uniform transverse pressure is used as a first bending benchmark.  The inner radius is $R_i=0.5$, the outer radius is $R_o=1.0$, and a quarter model is analyzed using symmetry conditions on the radial planes.  The inner circular edge is clamped.  The convergence check uses $E=10^6$, $\nu=0.3$, $h=0.02$, and $p=1$.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.58\textwidth]{../output/shell_extension/annular_plate_setup.png}
+  \caption{Quarter-annulus benchmark setup with a clamped inner edge, symmetry conditions on the radial planes, and uniform transverse pressure.}
+  \label{fig:shell_annular_plate_setup}
+\end{figure}
+
+The numerical result is compared with the axisymmetric Kirchhoff annular-plate solution.  The analytical displacement has the form
+\begin{equation}
+  w(R)=\frac{pR^4}{64D}
+  +C_1R^2\log R
+  +C_2R^2
+  +C_3\log R
+  +C_4,
+  \qquad
+  D=\frac{Eh^3}{12(1-\nu^2)}.
+\end{equation}
+The constants are determined from the clamped conditions $w=0$ and $dw/dR=0$ at $R=R_i$ and the free-edge conditions $M_R=0$ and $Q_R=0$ at $R=R_o$.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Clamped-free annular plate benchmark, $h=0.02$.  The error compares the outer-edge average deflection with the Kirchhoff annular-plate value.}
+  \label{tab:shell_annular_plate_benchmark}
+  \input{../output/shell_extension/annular_plate_benchmark_table.tex}
+\end{table}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.62\textwidth]{../output/shell_extension/annular_plate_benchmark.png}
+  \caption{Observed error trend for the clamped-free annular plate benchmark.}
+  \label{fig:shell_annular_plate_benchmark}
+\end{figure}
+
+The benchmark in Table~\ref{tab:shell_annular_plate_benchmark} and Fig.~\ref{fig:shell_annular_plate_benchmark} shows monotone improvement under radial and angular refinement for the thin annular plate.  The relative outer-deflection error decreases from $4.245\times10^{-1}$ on the coarsest mesh to $1.056\times10^{-2}$ on the finest mesh in this preliminary set.  This result is a marked improvement over the original fully integrated shear response, but it should still be regarded as a prototype benchmark rather than a substitute for the full benchmark suite used for MITC-class shell elements.
+
+To separate the effect of the trigonometric circular interpolation from the rest of the flat-shell implementation, the same benchmark is repeated with a straight-edged Q4 flat-shell element on matching radial and angular divisions.  The Q4 element uses the same nodal degrees of freedom, constitutive matrices, boundary conditions, load integration, and projected-stabilized shear treatment, but its geometry is chordal within each annular cell.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Trigonometric annular sector shell versus straight-edged Q4 flat-shell ablation on the clamped-free annular plate benchmark.}
+  \label{tab:shell_trig_vs_q4_ablation}
+  \input{../output/shell_extension/trig_vs_q4_annular_ablation_table.tex}
+\end{table}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.62\textwidth]{../output/shell_extension/trig_vs_q4_annular_ablation.png}
+  \caption{Ablation of the fitted trigonometric annular sector shell against a straight-edged Q4 flat-shell discretization on matching annular divisions.}
+  \label{fig:shell_trig_vs_q4_ablation}
+\end{figure}
+
+Table~\ref{tab:shell_trig_vs_q4_ablation} and Fig.~\ref{fig:shell_trig_vs_q4_ablation} show that the trigonometric element gives lower deflection error than the straight-edged Q4 element for each tested radial/angular division count.  This is useful evidence that the fitted circular interpolation is behaving as intended on a cell-matched annular grid.  It is not evidence of better computational efficiency: the six-node trigonometric element carries about twice as many degrees of freedom as the four-node Q4 mesh at the same division count, and at comparable total DOF the Q4 results are competitive and may be more accurate.  The ablation should therefore be read as a geometry-representation check, not as a performance claim against Q4.
+
+\section{Plate Locking and Thickness Sensitivity}
+
+The same annular plate is evaluated with a fixed refined mesh and varying thickness.  This test is intended to expose the effect and remaining limits of the projected-stabilized shear treatment.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Thickness sensitivity for the annular plate benchmark on the fixed $8\times32$ mesh.}
+  \label{tab:shell_thickness_sensitivity}
+  \input{../output/shell_extension/annular_plate_thickness_sensitivity_table.tex}
+\end{table}
+
+The direct comparison in Table~\ref{tab:shell_shear_treatment_comparison} shows the locking-treatment effect for the $h/R_o=0.02$ plate.  With full transverse-shear integration, the outer deflection is much too small and the relative error is $6.805\times10^{-1}$.  With the projected-stabilized shear treatment, the error decreases to $1.056\times10^{-2}$ on the same mesh.  The new MITC-style covariant shear tying further decreases the error to $3.868\times10^{-3}$ without a scalar stabilization parameter.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Effect of the transverse-shear treatment for the $h=0.02$ annular plate on the fixed $8\times32$ mesh.  The MITC-style result uses covariant shear tying and no scalar stabilization parameter.}
+  \label{tab:shell_shear_treatment_comparison}
+  \input{../output/shell_extension/shear_treatment_comparison_table.tex}
+\end{table}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.58\textwidth]{../output/shell_extension/shear_treatment_comparison.png}
+  \caption{Locking-treatment effect on the thin annular plate: full transverse-shear integration is much too stiff, while the projected-stabilized and MITC-style treatments recover the bending response.}
+  \label{fig:shell_shear_treatment_comparison}
+\end{figure}
+
+The scalar stabilization parameter in Eq.~\eqref{eq:projected_stabilized_shear} is also varied on the same annular benchmark.  This is not presented as parameter optimization; it is a robustness check on the pragmatic stabilization used in this prototype.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Stabilization sensitivity for the projected shear treatment on a $4\times16$ annular plate mesh.}
+  \label{tab:shell_stabilization_sensitivity}
+  \input{../output/shell_extension/stabilization_sensitivity_table.tex}
+\end{table}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.68\textwidth]{../output/shell_extension/stabilization_sensitivity.png}
+  \caption{Effect of the projected-out shear stabilization parameter.  Pure projection is unstable, while larger stabilization values progressively recover the overly stiff full shear response.}
+  \label{fig:shell_stabilization_sensitivity}
+\end{figure}
+
+Table~\ref{tab:shell_stabilization_sensitivity} shows the expected tradeoff.  With $\eta=0$, the pure projected shear stiffness leaves four extra zero-energy modes and produces an unusable displacement.  With $\eta=0.001$, the displacement error is small, but one extra zero-energy mode remains.  The selected value $\eta=0.005$ is the first tested value that recovers only the six rigid-body zero modes.  It should therefore be interpreted as a conservative stabilizing choice for these examples, not as a universal material- or mesh-independent parameter.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.58\textwidth]{../output/shell_extension/annular_plate_thickness_sensitivity.png}
+  \caption{Thickness sensitivity of the projected-stabilized shear treatment on the fixed $8\times32$ annular mesh.}
+  \label{fig:shell_thickness_sensitivity}
+\end{figure}
+
+Table~\ref{tab:shell_thickness_sensitivity} gives the remaining thickness sensitivity for the projected-stabilized treatment.  The treatment is effective for the thinner cases $h/R_o=0.05$ and $0.02$, where the relative errors are approximately one percent.  The thicker case $h/R_o=0.2$ is less accurate, indicating that the simple constant projection plus scalar stabilization is not yet a uniformly optimal shell formulation.  The MITC-style result in Table~\ref{tab:shell_shear_treatment_comparison} is therefore a better direction for the next formulation iteration, but it still needs broader thickness, stress-resultant, and mesh-distortion studies.
+
+\section{Secondary Annular Plate and Load Checks}
+
+The current element is intentionally tied to a flat annular sector mid-surface with global $(x,y,w)$ kinematics.  Therefore, standard curved-shell benchmarks such as Scordelis--Lo roof, pinched cylinder, and hemispherical shell are not used as validation examples here; they require a different curvilinear shell formulation with local directors.  Instead, the additional examples keep the circular annular coordinate structure intact and test the features this element is designed to provide.
+
+The first coordinate-compatible example checks the transverse pressure resultant over several sector openings.  No boundary conditions or solve are involved: the assembled nodal transverse forces are summed and compared with $p(R_o^2-R_i^2)\phi/2$.  The sector angle ranges from $10^\circ$ to a full annulus.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Pressure resultant consistency over annular sectors with different opening angles.}
+  \label{tab:shell_sector_pressure_resultants}
+  \input{../output/shell_extension/sector_pressure_resultant_sweep_table.tex}
+\end{table}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.58\textwidth]{../output/shell_extension/sector_pressure_resultant_sweep.png}
+  \caption{Relative pressure-resultant error as the sector angle varies from a narrow sector to a full annulus.}
+  \label{fig:shell_sector_pressure_resultants}
+\end{figure}
+
+The second example compares a quarter-symmetry model with a full-annulus model for the same clamped-free annular plate.  This is a useful check because the full-annulus mesh uses the periodic angular connectivity of the trigonometric sector mesh, whereas the quarter model uses symmetry constraints on the coordinate planes.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Quarter-symmetry and full-annulus solutions for the same annular plate benchmark.}
+  \label{tab:shell_quarter_full_annulus}
+  \input{../output/shell_extension/quarter_full_annulus_comparison_table.tex}
+\end{table}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.86\textwidth]{../output/shell_extension/quarter_full_annulus_fields.png}
+  \caption{Computed transverse displacement fields for the quarter-symmetry and full-annulus models.  The matching radial pattern verifies that the periodic full-annulus connectivity is consistent with the symmetry reduction.}
+  \label{fig:shell_quarter_full_annulus_fields}
+\end{figure}
+
+The final example applies a non-axisymmetric pressure field on the full annulus,
+\begin{equation}
+  p(\theta)=p_0\left(1+0.35\cos 3\theta\right).
+\end{equation}
+The outer-edge displacement is decomposed into its third Fourier amplitude and compared with a refined numerical reference.  This example exercises the angular interpolation under a load that cannot be reduced to the axisymmetric Kirchhoff solution.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.58\textwidth]{../output/shell_extension/harmonic_pressure_distribution.png}
+  \caption{Full-annulus harmonic pressure field used in the non-axisymmetric annular response example.}
+  \label{fig:shell_harmonic_pressure_distribution}
+\end{figure}
+
+\begin{table}[htbp]
+  \centering
+  \caption{Full-annulus harmonic pressure response.  The error is measured against a refined annular-sector-shell reference solution.}
+  \label{tab:shell_harmonic_pressure_response}
+  \input{../output/shell_extension/harmonic_pressure_response_table.tex}
+\end{table}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.62\textwidth]{../output/shell_extension/harmonic_pressure_response.png}
+  \caption{Convergence of the third-harmonic outer-edge displacement amplitude under $p(\theta)=p_0(1+0.35\cos3\theta)$.}
+  \label{fig:shell_harmonic_pressure_response}
+\end{figure}
+
+Tables~\ref{tab:shell_sector_pressure_resultants}--\ref{tab:shell_harmonic_pressure_response} keep the numerical evidence inside the assumptions of the element.  The pressure resultant errors are at round-off level, the quarter and full-annulus deflections agree to within $3.485\times10^{-7}$ relative difference, and the harmonic pressure amplitude error decreases to $7.918\times10^{-3}$ on the finest tested mesh.
+
+\section{Shell Formulation Checks on Annular Sectors}
+
+The following examples were selected to emphasize shell kinematics and bending behavior while preserving the annular-sector coordinate assumptions of the present prototype.  They are separated from the plate benchmarks above: no Kirchhoff annular-plate closed-form solution is used here, and the measured quantities are curvature, transverse-shear residuals, or sector-cantilever response rather than only plate deflection under pressure.  They are still not replacements for the standard curved-shell benchmark suite.
+
+The first example prescribes a Kirchhoff bending field with constant target curvature
+\begin{equation}
+  \boldsymbol{\kappa}^{ex}
+  =
+  \begin{bmatrix}
+    2.5\times10^{-2} & -1.5\times10^{-2} & 1.2\times10^{-2}
+  \end{bmatrix}^{T}
+\end{equation}
+and rotations selected so that the exact transverse shear strain vanishes.  With the present sign convention,
+\begin{equation}
+  w^{ex}=-\frac{1}{2}\kappa_x x^2-\frac{1}{2}\kappa_y y^2-\frac{1}{2}\kappa_{xy}xy,
+  \qquad
+  \beta_x^{ex}=\kappa_xx+\frac{1}{2}\kappa_{xy}y,
+  \qquad
+  \beta_y^{ex}=\kappa_yy+\frac{1}{2}\kappa_{xy}x .
+\end{equation}
+This is a direct shell-bending check: the curvature should be reproduced, membrane strain should remain zero, and the transverse-shear residual should decrease as the interpolated transverse displacement approaches the Kirchhoff field.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.68\textwidth]{../output/shell_extension/specialized_annular_examples/kirchhoff_bending_field_setup.png}
+  \caption{Setup for the prescribed Kirchhoff bending-field check.  The nodal shell variables are prescribed from the target bending field; no boundary-value solve is performed.}
+  \label{fig:shell_kirchhoff_bending_field_setup}
+\end{figure}
+
+\begin{table}[htbp]
+  \centering
+  \caption{Prescribed Kirchhoff bending field on a $120^\circ$ annular sector.}
+  \label{tab:shell_kirchhoff_bending_field}
+  \input{../output/shell_extension/specialized_annular_examples/kirchhoff_bending_field_table.tex}
+\end{table}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.68\textwidth]{../output/shell_extension/specialized_annular_examples/kirchhoff_bending_field.png}
+  \caption{Prescribed transverse displacement for the Kirchhoff bending-field check.}
+  \label{fig:shell_kirchhoff_bending_field}
+\end{figure}
+
+\begin{table}[htbp]
+  \centering
+  \caption{Refinement of the prescribed Kirchhoff bending-field residuals.  The shear residual is normalized by $\|\boldsymbol{\kappa}^{ex}\|R_o$.}
+  \label{tab:shell_kirchhoff_bending_field_convergence}
+  \input{../output/shell_extension/specialized_annular_examples/kirchhoff_bending_field_convergence_table.tex}
+\end{table}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.62\textwidth]{../output/shell_extension/specialized_annular_examples/kirchhoff_bending_field_convergence.png}
+  \caption{Curvature error and transverse-shear residual for the prescribed Kirchhoff bending field.}
+  \label{fig:shell_kirchhoff_bending_field_convergence}
+\end{figure}
+
+Table~\ref{tab:shell_kirchhoff_bending_field_convergence} shows that the constant curvature is recovered to round-off accuracy and the membrane strain remains zero.  The normalized transverse-shear residual decreases from $3.535\times10^{-2}$ to $6.887\times10^{-4}$ under refinement.  This does not replace a full MITC shear interpolation proof, but it is a shell-specific check of the bending/shear-free behavior that is more relevant than a purely annular load-resolution example.
+
+The second example is a curved sector cantilever.  One radial edge is clamped, the opposite radial edge is loaded by a uniform transverse line load, and the circular inner and outer edges remain free.  This problem tests bending response under a non-axisymmetric boundary condition while preserving the annular sector coordinate structure.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.68\textwidth]{../output/shell_extension/specialized_annular_examples/sector_cantilever_setup.png}
+  \caption{Boundary and loading conditions for the curved sector cantilever.}
+  \label{fig:shell_sector_cantilever_setup}
+\end{figure}
+
+\begin{table}[htbp]
+  \centering
+  \caption{Curved sector cantilever under transverse radial-edge line load.}
+  \label{tab:shell_sector_cantilever_edge_load}
+  \input{../output/shell_extension/specialized_annular_examples/sector_cantilever_edge_load_table.tex}
+\end{table}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.68\textwidth]{../output/shell_extension/specialized_annular_examples/sector_cantilever_edge_load_field.png}
+  \caption{Transverse displacement field for the curved sector cantilever.}
+  \label{fig:shell_sector_cantilever_edge_load}
+\end{figure}
+
+The same cantilever setup is then repeated over several sector opening angles.  The loaded-edge mean displacement increases as the sector becomes longer in the angular direction, which is the expected compliance trend for this geometry-fitted test.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Sector-opening sweep for the radial-edge-loaded cantilever.}
+  \label{tab:shell_sector_angle_cantilever_sweep}
+  \input{../output/shell_extension/specialized_annular_examples/sector_angle_cantilever_sweep_table.tex}
+\end{table}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.62\textwidth]{../output/shell_extension/specialized_annular_examples/sector_angle_cantilever_sweep.png}
+  \caption{Loaded-edge mean displacement versus sector opening angle.}
+  \label{fig:shell_sector_angle_cantilever_sweep}
+\end{figure}
+
+Because this sector-cantilever problem has no closed-form reference solution, a refined-reference convergence check is added for the same geometry and loading.  The reference mesh uses the same element family with substantially finer radial and angular divisions, and the reported quantity is the mean transverse displacement on the loaded radial edge.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Refined-reference convergence for the curved sector cantilever.}
+  \label{tab:shell_sector_cantilever_reference_convergence}
+  \input{../output/shell_extension/specialized_annular_examples/sector_cantilever_reference_convergence_table.tex}
+\end{table}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.62\textwidth]{../output/shell_extension/specialized_annular_examples/sector_cantilever_reference_convergence.png}
+  \caption{Curved sector cantilever convergence against a refined annular-sector-shell reference solution.}
+  \label{fig:shell_sector_cantilever_reference_convergence}
+\end{figure}
+
+The relative error in Table~\ref{tab:shell_sector_cantilever_reference_convergence} decreases to $3.323\times10^{-4}$ on the finest tested mesh.  The result supports the intended use of the element for annular-sector problems with non-axisymmetric boundary conditions, while remaining a refined-reference numerical check rather than an analytical benchmark.
+
+\section{Additional Plate Load-Resolution Checks}
+
+The following two studies are kept as supporting plate evidence rather than primary shell benchmarks.  They exercise localized and oscillatory transverse loading on the annular plate grid, but they should not be confused with shell formulation checks.
+
+A radial pressure-band example is included to exercise the radial interpolation and exact circular rings under a localized annular load.  The pressure is
+\begin{equation}
+  p(R)=1+2.5\exp\left[-\left(\frac{R-0.72}{0.065}\right)^2\right].
+\end{equation}
+The response remains axisymmetric, but the load is concentrated away from both the clamped inner radius and the free outer radius.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.62\textwidth]{../output/shell_extension/specialized_annular_examples/radial_band_pressure_setup.png}
+  \caption{Boundary and loading conditions for the radial pressure-band annular plate check.}
+  \label{fig:shell_radial_band_pressure_setup}
+\end{figure}
+
+\begin{table}[htbp]
+  \centering
+  \caption{Full-annulus radial pressure-band response.}
+  \label{tab:shell_radial_band_pressure}
+  \input{../output/shell_extension/specialized_annular_examples/radial_band_pressure_table.tex}
+\end{table}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.86\textwidth]{../output/shell_extension/specialized_annular_examples/radial_band_pressure_field.png}
+  \caption{Radial pressure band and the corresponding transverse displacement field.}
+  \label{fig:shell_radial_band_pressure}
+\end{figure}
+
+The radial pressure-band example is also checked against a refined numerical reference.  The response measure is the maximum transverse displacement over the full annulus.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Refined-reference convergence for the full-annulus radial pressure-band problem.}
+  \label{tab:shell_radial_band_reference_convergence}
+  \input{../output/shell_extension/specialized_annular_examples/radial_band_reference_convergence_table.tex}
+\end{table}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.62\textwidth]{../output/shell_extension/specialized_annular_examples/radial_band_reference_convergence.png}
+  \caption{Radial pressure-band convergence against a refined annular-sector-shell reference solution.}
+  \label{fig:shell_radial_band_reference_convergence}
+\end{figure}
+
+The maximum-displacement error decreases from $2.741\times10^{-2}$ to $1.718\times10^{-3}$ in Table~\ref{tab:shell_radial_band_reference_convergence}.  This gives an element-specific convergence check for a localized annular loading pattern that would be awkward to represent with coarse chordal geometry.
+
+Finally, a secondary harmonic-mode resolution sweep applies
+\begin{equation}
+  p_m(\theta)=1+0.30\cos(m\theta),\qquad m=1,\ldots,6,
+\end{equation}
+on the full annulus.  The outer-edge Fourier amplitude on a coarse mesh is compared with a refined numerical reference.  As expected, the coarse mesh resolves the low angular modes more accurately than the higher modes.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.62\textwidth]{../output/shell_extension/specialized_annular_examples/harmonic_mode_resolution_setup.png}
+  \caption{Boundary and loading conditions for the harmonic pressure annular plate check.}
+  \label{fig:shell_harmonic_mode_resolution_setup}
+\end{figure}
+
+\begin{table}[htbp]
+  \centering
+  \caption{Harmonic-mode resolution sweep for the full annulus.}
+  \label{tab:shell_harmonic_mode_resolution_sweep}
+  \input{../output/shell_extension/specialized_annular_examples/harmonic_mode_resolution_sweep_table.tex}
+\end{table}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.86\textwidth]{../output/shell_extension/specialized_annular_examples/harmonic_mode_resolution_sweep.png}
+  \caption{Outer displacement amplitude and relative amplitude error for harmonic pressure modes on the full annulus.}
+  \label{fig:shell_harmonic_mode_resolution_sweep}
+\end{figure}
+
+\section{Future Curved-Shell Benchmark Targets}
+
+The next benchmark layer should include problems that deliberately break the flat annular-sector assumptions of the present prototype.  Two useful candidates are the thin pinched cylinder and the hemispherical shell with an opening.  They should be treated as acceptance tests for a future curved-shell element with a three-dimensional mid-surface mapping, local directors, covariant membrane/bending/shear strains, and a curved-shell MITC tying field.  They are therefore not solved in the present numerical section.
+
+The thin pinched-cylinder problem is a strong membrane--bending coupling and locking test.  A common linear benchmark uses a cylindrical shell with rigid diaphragm conditions at the circular ends and two opposed radial point loads at mid-span; the classical data set uses $L=600$, $R=300$, $h=3$, $E=3.0\times10^6$, $\nu=0.3$, and $P=1$, with a load-point radial displacement target of approximately $1.825\times10^{-5}$ in the usual unit convention \cite{CookMalkusPleshaWitt2002,BucalemBathe1993HigherOrderMITC,KoLeeLeeBathe2017MITCBenchmarks}.  This problem is valuable because a shell element can pass flat-plate bending checks and still behave poorly when cylindrical membrane constraints dominate the response.
+
+The hemispherical-shell problem is the corresponding doubly curved target.  The standard form uses a hemisphere with an $18^\circ$ top cut-out, free top and equatorial edges, and self-equilibrating alternating radial point loads.  Common data are $R=10$, $h=0.04$, $E=6.825\times10^7$, $\nu=0.3$, and $P=1$, with the load-point displacement often normalized by the MITC16 converged value $0.09355$ \cite{BucalemBathe1993HigherOrderMITC,KoLeeLeeBathe2017MITCBenchmarks}.  This test is especially useful for checking doubly curved geometry, inextensional bending, free-edge behavior, and the robustness of covariant assumed-strain interpolation.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.49\textwidth]{../output/shell_extension/curved_shell_benchmark_setups/pinched_cylinder_setup.png}
+  \includegraphics[width=0.49\textwidth]{../output/shell_extension/curved_shell_benchmark_setups/hemisphere_setup.png}
+  \caption{Future curved-shell benchmark targets.  The pinched cylinder and hemispherical shell are not compatible with the current flat annular-sector kinematics; they are included to define the next acceptance tests after a true curved-shell/director formulation is implemented.}
+  \label{fig:future_curved_shell_benchmark_targets}
+\end{figure}
+
+For the present research path, a pass criterion should be stricter than matching a single displacement.  The curved-shell implementation should first reproduce rigid-body modes and curved patch behavior on cylindrical and spherical mappings, then show convergence of load-point displacement, stress resultants, and zero-mode counts for the pinched cylinder and hemisphere under mesh refinement.  Only after those checks should these problems be promoted from future targets to validation examples.
+
+\section{Scope and Limitations}
+
+The numerical evidence above is deliberately limited to the coordinate assumptions of the formulation.  The present element is a flat annular-sector shell or annular plate prototype; it is not yet a general curved-shell element with arbitrary midsurface geometry, local directors, drilling rotations, or curvilinear strain components.  For that reason, the standard curved-shell benchmark suite is discussed as future work rather than used as present validation.
+
+The locking treatment is also preliminary.  The constant shear projection removes the severe thin-plate overstiffness, but pure projection introduces hourglass-type modes and the added stabilization uses an empirical scalar parameter.  The MITC-style covariant shear tying removes that scalar parameter and improves the thin annular plate result in the tested case, but it is still a first annular tying rule.  It must be checked against broader thickness ranges, stress-resultant norms, distorted meshes, and independent MITC-class references before being treated as a robust shell technology.
+
+Finally, the added shell-oriented examples are still limited annular-sector studies.  The prescribed Kirchhoff bending field checks curvature reproduction and shear-free behavior, and the sector cantilever gives a refined-reference bending response, but neither is a closed-form curved-shell benchmark solution.  The radial pressure-band and harmonic-mode sweeps are better described as additional annular plate load-resolution checks, not broadly shell-specialized validation.  Broader stress-resultant norm convergence, mesh-distortion sensitivity, distorted or graded sector meshes, nonlinear response, and independent comparison against established MITC implementations remain outside the scope of this note.
+
+\section{Discussion and Next Formulation Step}
+
+The prototype has three useful properties.  First, the trigonometric angular interpolation exactly preserves circular annular sector geometry, avoiding the chordal geometry error of straight-sided low-order meshes.  Second, the five-degree-of-freedom shell implementation passes the basic algebraic checks expected at the beginning of a shell-element development.  Third, both assumed-shear treatments remove the severe thin-plate overstiffness seen with full shear integration in the annular benchmark, and the new MITC-style tying gives the best fixed-mesh result in the present comparison.
+
+The next technical step is therefore not merely more benchmarking.  The MITC-style covariant tying introduced here should be formalized and stress-tested in the spirit of the CMSS shell-element developments, while preserving the geometry-compatible trigonometric interpolation.  For this element, the likely candidates are:
+\begin{enumerate}
+  \item a fully specified MITC assumed transverse-shear interpolation for the annular sector, including a proof or systematic numerical evidence that it passes patch tests and does not introduce spurious zero-energy modes;
+  \item additional annular-coordinate membrane and bending checks that use radial and angular Fourier fields before moving outside the current coordinate assumptions;
+  \item extension from the present flat mid-surface kinematics to a true cylindrical or general shell with local directors and curvilinear strain components.
+\end{enumerate}
+
+Only after this kinematic extension should the benchmark set be expanded to widely used curved-shell problems emphasized in the CMSS benchmark literature, including Scordelis--Lo roof, pinched cylinder, hemispherical shell, and twisted beam tests.  In its current form, the element is a verified annular sector shell prototype with promising projected and MITC-style locking treatments, not yet a finished general shell element.
+
+\section{Conclusion}
+
+A six-node trigonometric annular sector shell prototype was formulated and tested.  The element inherits exact circular coordinate reproduction from the sector-solid work and combines it with a Reissner--Mindlin flat-shell displacement field.  Projected-stabilized and MITC-style transverse-shear treatments were added to reduce locking.  The implementation passes zero-energy, patch, isotropy, stiffness symmetry, and pressure-resultant diagnostics to round-off accuracy.  In the clamped-free annular plate benchmark with $h/R_o=0.02$, full shear integration gives a fixed-mesh outer-deflection error of $6.805\times10^{-1}$, the projected-stabilized treatment reduces it to $1.056\times10^{-2}$, and the new MITC-style tying reduces it further to $3.868\times10^{-3}$.  The stabilization sweep shows why the selected $\eta=0.005$ projected-stabilized value is used: pure projection is unstable, while this is the first tested value that removes the extra zero-energy modes.  The straight-edged Q4 ablation supports the value of exact circular interpolation on a cell-matched annular grid, but it does not show better DOF efficiency than Q4.  The shell-formulation examples add a prescribed Kirchhoff bending-field check, where the curvature is recovered to round-off accuracy and the normalized shear residual decreases to $6.887\times10^{-4}$, and a refined-reference sector-cantilever bending check.  Additional plate examples verify sector pressure resultants, quarter/full-annulus consistency, non-axisymmetric harmonic pressure response, and radial pressure-band convergence without leaving the element's coordinate assumptions.  These results give a clear research path: retain the trigonometric geometry-compatible interpolation, formalize the MITC-style tying rule, and then extend the formulation before claiming performance in the standard curved-shell benchmark suite.
+
+\bibliographystyle{unsrtnat}
+\bibliography{references}
+
+\end{document}

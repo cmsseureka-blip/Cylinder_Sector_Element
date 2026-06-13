@@ -1,0 +1,131 @@
+\section{Optional Homothetic Elliptic-Sector Extension}
+\label{app:elliptic_extension}
+\label{sec:elliptic_extension_formulation}
+
+The same angular basis can be used for a limited homothetic elliptic sector extension. This extension is separated from the main circular formulation because the pressure direction and surface measure are no longer radial in the cylindrical sense. Let the inner elliptic boundary have semi-axes $a_i$ and $b_i$, and let the outer boundary have semi-axes $a_o$ and $b_o$. The angular range is $\theta_s\leq\theta\leq\theta_e$, and the axial coordinates are $z_b\leq z\leq z_t$. Define
+\begin{equation}
+  \theta(s)=\theta_s+\phi s,
+  \qquad
+  \phi=\theta_e-\theta_s,
+\end{equation}
+\begin{equation}
+  a(r)=a_i+\Delta a\,r,
+  \qquad
+  b(r)=b_i+\Delta b\,r,
+  \qquad
+  \Delta a=a_o-a_i,
+  \qquad
+  \Delta b=b_o-b_i,
+\end{equation}
+and
+\begin{equation}
+  L_z=z_t-z_b, \qquad z(t)=z_b+L_z t .
+\end{equation}
+The homothetic elliptic sector mapping is
+\begin{equation}
+  x(r,s,t)=x_c+a(r)\cos\theta(s),
+  \qquad
+  y(r,s,t)=y_c+b(r)\sin\theta(s),
+  \qquad
+  z(r,s,t)=z_b+L_z t .
+  \label{eq:elliptic_sector_mapping}
+\end{equation}
+The circular sector is recovered when $a(r)=b(r)=R(r)$. Since $x$ and $y$ remain in the span of $1$, $\cos\theta$, and $\sin\theta$ multiplied by the linear radial functions, the twelve-node trigonometric tensor-product interpolation reproduces this geometry exactly from the nodal coordinates. Consequently, Cartesian rigid-body rotations and Cartesian constant-strain fields remain representable for this elliptic sector family.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.84\textwidth]{../output/elliptic_sector_extension/elliptic_sector_geometry.pdf}
+  \caption{Homothetic elliptic-sector extension and its circular limit. The extension preserves the trigonometric angular coordinate reproduction but requires normal-traction integration rather than the circular radial pressure formula.}
+  \label{fig:elliptic_sector_geometry}
+\end{figure}
+
+The analytic Jacobian for Eq.~\eqref{eq:elliptic_sector_mapping} is
+\begin{equation}
+  \mathbf{J}_{ell}
+  =
+  \begin{bmatrix}
+    \Delta a\cos\theta & -a(r)\phi\sin\theta & 0 \\
+    \Delta b\sin\theta &  b(r)\phi\cos\theta & 0 \\
+    0                  &  0                  & L_z
+  \end{bmatrix},
+  \label{eq:elliptic_sector_jacobian}
+\end{equation}
+and its determinant is
+\begin{equation}
+  J_{ell}
+  =
+  L_z\phi
+  \left[
+    \Delta a\,b(r)\cos^2\theta
+    +
+    \Delta b\,a(r)\sin^2\theta
+  \right].
+  \label{eq:elliptic_sector_det_jacobian}
+\end{equation}
+For the circular specialization, $a(r)=b(r)=R(r)$ and $\Delta a=\Delta b=\Delta R$, so Eq.~\eqref{eq:elliptic_sector_det_jacobian} reduces to
+\begin{equation}
+  J_{ell}=\Delta R\,\phi L_z R(r),
+\end{equation}
+which is the cylindrical determinant in Eq.~\eqref{eq:sector_det_jacobian}. The elliptic determinant is positive if $\Delta a>0$, $\Delta b>0$, $a(r)>0$, $b(r)>0$, $L_z>0$, and $\phi>0$.
+
+For pressure on the inner elliptic surface, the circular radial pressure load in Eq.~\eqref{eq:sector_pressure_load} must be replaced by a normal-traction surface integration. On $r=0$,
+\begin{equation}
+  \mathbf{x}_i(s,t)
+  =
+  \begin{bmatrix}
+    x_c+a_i\cos\theta(s) &
+    y_c+b_i\sin\theta(s) &
+    z_b+L_z t
+  \end{bmatrix}^{T}.
+\end{equation}
+The surface tangents are
+\begin{equation}
+  \mathbf{x}_{i,s}
+  =
+  \begin{bmatrix}
+    -a_i\phi\sin\theta &
+    b_i\phi\cos\theta &
+    0
+  \end{bmatrix}^{T},
+  \qquad
+  \mathbf{x}_{i,t}
+  =
+  \begin{bmatrix}
+    0 & 0 & L_z
+  \end{bmatrix}^{T}.
+\end{equation}
+With the sign chosen so that the pressure acts from the inner cavity into the material,
+\begin{equation}
+  \mathbf{n}\,d\Gamma
+  =
+  \mathbf{x}_{i,s}\times\mathbf{x}_{i,t}\,ds\,dt
+  =
+  \begin{bmatrix}
+    b_i\phi L_z\cos\theta \\
+    a_i\phi L_z\sin\theta \\
+    0
+  \end{bmatrix}
+  ds\,dt .
+  \label{eq:elliptic_inner_area_vector}
+\end{equation}
+If the opposite cross-product order is used in an implementation, the sign must be reversed. The consistent inner pressure load is therefore
+\begin{equation}
+  \mathbf{f}_{e,ell}^{p}
+  =
+  \int_{0}^{1}
+  \int_{0}^{1}
+  \mathbf{H}^{T}(0,s,t)
+  p
+  \begin{bmatrix}
+    b_i\phi L_z\cos\theta(s) \\
+    a_i\phi L_z\sin\theta(s) \\
+    0
+  \end{bmatrix}
+  ds\,dt .
+  \label{eq:elliptic_pressure_load}
+\end{equation}
+When $a_i=b_i=R_i$, Eq.~\eqref{eq:elliptic_pressure_load} reduces to the circular pressure load in Eq.~\eqref{eq:sector_pressure_load}.
+
+This elliptic extension should not be interpreted as a general arbitrary curved-boundary formulation. It is exact for the homothetic elliptic sectors considered here, where the boundaries are described by linearly interpolated semi-axes and the Cartesian coordinates remain proportional to $\cos\theta$ and $\sin\theta$.
+
+General offset curves, arbitrary curved boundaries, or CAD-defined geometries would require additional geometry functions, higher trigonometric harmonics, or CAD-, IGA-, or NEFEM-type geometry descriptions.

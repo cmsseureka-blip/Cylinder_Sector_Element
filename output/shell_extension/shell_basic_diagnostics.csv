@@ -1,0 +1,9 @@
+check,value,result
+zero energy modes,0.0,Passed
+membrane patch,4.378955537315783e-19,Passed
+bending patch,9.087270115126198e-19,Passed
+transverse shear patch,2.2351400383409363e-19,Passed
+rigid-body energy,1.3052887935350714e-17,Passed
+stiffness symmetry,6.924875958186192e-17,Passed
+isotropy under rotation,4.2843008726931466e-16,Passed
+pressure resultant,3.671635995917481e-16,Passed

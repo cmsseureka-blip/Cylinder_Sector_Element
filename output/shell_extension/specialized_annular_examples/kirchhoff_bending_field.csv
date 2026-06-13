@@ -1,0 +1,2 @@
+case,radial_divisions,angular_divisions,dof,target_kappa_x,target_kappa_y,target_kappa_xy,relative_curvature_error,max_relative_curvature_error,normalized_shear_residual,max_normalized_shear_residual,rms_membrane_strain
+prescribed Kirchhoff bending field,6,28,1995,0.025,-0.015,0.012,1.3095055925365555e-15,4.3533564687262224e-15,0.0012375971337513826,0.002568545159460533,0.0

@@ -1,0 +1,118 @@
+\subsection{Finite-Length Cylinder with End Effects}
+
+To relax the plane-strain assumption while remaining within the intended cylindrical stress-analysis setting, an open-ended finite cylinder is considered. The geometry and material parameters are $R_i=0.5$ m, $R_o=1.0$ m, $L_z=1.0$ m, $E=210$ GPa, and $\nu=0.30$. The internal pressure is $p_i=5$ MPa. A quarter model is used with symmetry boundary conditions on the two radial planes, but the axial displacement is not constrained throughout the model. The end faces are traction-free, and only one axial displacement degree of freedom is fixed to remove rigid axial translation.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.88\textwidth]{../output/cylindrical_sector_additional_benchmarks/finite_length_mesh_bc_load.pdf}
+  \caption{Quarter-cylinder mesh, radial internal pressure load, symmetry boundary conditions, traction-free ends, and axial anchor used in the finite-length end-effect benchmark.}
+  \label{fig:finite_length_mesh_bc_load}
+\end{figure}
+
+No closed-form analytical solution is used for this finite-length problem. The reference solution is an H20 solution with $N_\theta=32$ and 8835 displacement degrees of freedom. A secondary H20 solution with $N_\theta=24$ differs in strain energy by $2.663\times10^{-8}$, indicating that the reference is stable for the quantities considered here.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Finite-length end-effect benchmark errors relative to the H20 reference solution.}
+  \label{tab:finite_length_benchmark}
+  \scriptsize
+  \resizebox{\textwidth}{!}{%
+    \input{../output/cylindrical_sector_additional_benchmarks/finite_length_end_effect_benchmark_table.tex}
+  }
+\end{table}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.86\textwidth]{../output/cylindrical_sector_additional_benchmarks/finite_length_error_vs_dof.pdf}
+  \caption{DOF-efficiency comparison for the finite-length end-effect benchmark. The curves are assessment trends relative to the H20 reference solution, not theoretical convergence-rate plots.}
+  \label{fig:finite_length_error_vs_dof}
+\end{figure}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.86\textwidth]{../output/cylindrical_sector_additional_benchmarks/finite_length_ur_vs_z.pdf}
+  \caption{Radial displacement along the axial direction at the inner and outer surfaces for the finite-length benchmark.}
+  \label{fig:finite_length_ur_vs_z}
+\end{figure}
+
+In this finite-length benchmark, trig12 gives the smallest strain-energy error among the low-order proposed8, trig12, and H8 discretizations for all circumferential divisions considered. At $N_\theta=32$, the errors are $e_U=9.471\times10^{-3}$ for trig12, $9.540\times10^{-3}$ for proposed8, and $9.817\times10^{-3}$ for H8. The radial-quadratic trig18 extension reduces the strain-energy error much further: $e_U=1.908\times10^{-7}$ at $N_\theta=32$, close to the H20 reference level. Its nodal displacement error is not uniformly H20-like, however, so the result should be interpreted as evidence that radial enrichment improves the energy response of the cylindrical sector formulation, not as a general high-order displacement-accuracy claim.
+
+\subsection{Self-Equilibrated Non-Axisymmetric Pressure-Patch Assessment}
+
+The Lame benchmark is analytically useful, but it is also highly favorable to a cylindrical-coordinate formulation because the geometry, loading, boundary conditions, and stress field are all axisymmetric. To examine a less aligned but still cylindrical loading condition, a non-axisymmetric pressure-patch assessment is added. This example is not a theoretical convergence-rate verification.
+
+A full thick cylinder is considered with $R_i=0.5$ m, $R_o=1.0$ m, $L_z=0.25$ m, $E=210$ GPa, and $\nu=0.30$. To reduce support artifacts associated with a nonzero pressure resultant, two opposite smooth pressure patches are applied on the inner cylindrical surface. The pressure is defined as
+\begin{equation}
+  p(\theta)
+  =
+  p_p(\theta-\theta_c)+p_p(\theta-\theta_c-\pi),
+  \qquad
+  \theta_c=\frac{\pi}{2},
+  \label{eq:double_pressure_patch}
+\end{equation}
+where
+\begin{equation}
+  p_p(\psi)
+  =
+  \begin{cases}
+    \displaystyle
+    \frac{p_0}{2}
+    \left[
+      1+\cos\left(\frac{\pi\psi}{\alpha}\right)
+    \right],
+    & |\psi|\le \alpha, \\
+    0, & |\psi|>\alpha .
+  \end{cases}
+  \label{eq:smooth_patch_function}
+\end{equation}
+The parameters are $p_0=5$ MPa and $\alpha=\pi/8$. The pressure direction is taken as the exact radial direction at each quadrature point. The two opposite patches make the loading nearly self-equilibrated; the same minimal point constraints are applied to all element types to suppress rigid-body motion. The reference solution is obtained using an H20 mesh with $N_\theta=64$ and 9984 displacement degrees of freedom. A secondary H20 calculation with $N_\theta=48$ gives a strain-energy difference of $1.289\times10^{-4}$ relative to the reference.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.58\textwidth]{../output/cylindrical_sector_additional_benchmarks/partial_pressure_mesh_bc_load.pdf}
+  \caption{Full-cylinder annular mesh, self-equilibrated smooth pressure patches, radial load directions, and minimal point restraints used in the non-axisymmetric pressure-patch assessment.}
+  \label{fig:partial_pressure_mesh_bc_load}
+\end{figure}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.58\textwidth]{../output/cylindrical_sector_additional_benchmarks/partial_pressure_distribution.pdf}
+  \caption{Self-equilibrated smooth non-axisymmetric internal pressure patches used in the full-cylinder assessment.}
+  \label{fig:partial_pressure_distribution}
+\end{figure}
+
+The error measures used in this assessment are the relative strain-energy error,
+\begin{equation}
+  e_U = \frac{|U^h-U^{ref}|}{|U^{ref}|},
+  \label{eq:additional_energy_error}
+\end{equation}
+and a nodal displacement error computed by interpolating the H20 reference displacement at each coarse-mesh node location. The radial and axial divisions are fixed at 4 and 2, respectively, and $N_\theta$ is varied from 8 to 64.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Non-axisymmetric pressure-patch assessment errors relative to the H20 reference solution.}
+  \label{tab:partial_pressure_benchmark}
+  \scriptsize
+  \resizebox{\textwidth}{!}{%
+    \input{../output/cylindrical_sector_additional_benchmarks/partial_pressure_benchmark_table.tex}
+  }
+\end{table}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.86\textwidth]{../output/cylindrical_sector_additional_benchmarks/partial_pressure_error_vs_dof.pdf}
+  \caption{DOF-efficiency comparison for the non-axisymmetric pressure-patch assessment. The curves show observed error trends relative to the finite H20 reference solution.}
+  \label{fig:partial_pressure_error_vs_dof}
+\end{figure}
+
+The results in Table~\ref{tab:partial_pressure_benchmark} and Fig.~\ref{fig:partial_pressure_error_vs_dof} show that the trigonometric angular basis is not limited to the axisymmetric Lame stress field. At $N_\theta=16$, trig12 gives $e_U=3.672\times10^{-2}$ and $e_u=2.302\times10^{-2}$, whereas proposed8 gives $2.571\times10^{-1}$ and $2.477\times10^{-1}$, and H8 gives $2.207\times10^{-1}$ and $1.570\times10^{-1}$. The radial-quadratic trig18 extension gives $e_U=1.352\times10^{-2}$ and $e_u=1.472\times10^{-2}$ at the same angular division, close to the H20 energy error of $1.306\times10^{-2}$. At $N_\theta=64$, the trig18 energy error is $2.554\times10^{-3}$, below trig12, proposed8, and H8, while H20 remains the reference-quality discretization. The result should be read as a scope-delimiting cylindrical assessment: the trigonometric sector improves the low-order cylindrical response under smooth non-axisymmetric pressure, and radial-quadratic interpolation can improve the energy response, but it is not a substitute for a richer high-order discretization when general deformation content is important.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Reference-solution stability checks for the H20-reference cylindrical assessments.}
+  \label{tab:additional_reference_stability}
+  \scriptsize
+  \resizebox{\textwidth}{!}{%
+    \input{../output/cylindrical_sector_additional_benchmarks/additional_benchmark_reference_stability_table.tex}
+  }
+\end{table}

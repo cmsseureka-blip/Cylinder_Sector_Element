@@ -1,0 +1,149 @@
+\section{Two-Dimensional Annular Sector Plate Element}
+
+Before presenting the three-dimensional solid sector element, it is useful to introduce the corresponding two-dimensional annular sector element. The two-dimensional element represents a flat annular sector plate under in-plane, plane-stress deformation. It provides the simplest setting in which the cylindrical-coordinate mapping and the annular sector shape functions can be seen directly. The three-dimensional element developed in the next section can then be interpreted as an axial extension of this two-dimensional construction.
+
+\subsection{Geometry Mapping and Shape Functions}
+
+Consider a four-node annular sector element with inner radius $R_i$, outer radius $R_o$, starting angle $\theta_s$, and ending angle $\theta_e$. The sector angle and radial width are
+\begin{equation}
+  \phi = \theta_e-\theta_s, \qquad \Delta R = R_o-R_i .
+\end{equation}
+The natural coordinates are defined by
+\begin{equation}
+  0 \leq r \leq 1, \qquad 0 \leq s \leq 1,
+\end{equation}
+where $r$ is associated with the radial natural-coordinate direction and $s$ with the circumferential natural-coordinate direction. The node ordering is
+\begin{equation}
+  (1,2,3,4)
+  =
+  \left[
+  (R_i,\theta_s),\,
+  (R_o,\theta_s),\,
+  (R_o,\theta_e),\,
+  (R_i,\theta_e)
+  \right].
+\end{equation}
+
+The four bilinear shape functions in the natural coordinate domain are
+\begin{equation}
+\begin{aligned}
+  h_1 &= (1-r)(1-s), &
+  h_2 &= r(1-s), \\
+  h_3 &= rs, &
+  h_4 &= (1-r)s .
+\end{aligned}
+  \label{eq:plate2d_shape_functions}
+\end{equation}
+These functions satisfy the Kronecker-delta property at the four nodes and the partition of unity condition, $\sum_{i=1}^{4}h_i=1$.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.92\textwidth]{../output/annular_sector_2d_mapping.png}
+  \caption{Natural coordinate domain and physical mapping of the four-node annular sector plate element.}
+  \label{fig:annular_sector_2d_mapping}
+\end{figure}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.92\textwidth]{../output/annular_sector_2d_shape_functions.png}
+  \caption{Shape functions of the four-node annular sector plate element.}
+  \label{fig:annular_sector_2d_shape_functions}
+\end{figure}
+
+Figure~\ref{fig:annular_sector_2d_shape_functions_3d} shows the same four shape functions as surfaces over the physical annular sector. This view makes the nodal interpolation property and the bilinear variation over the curved sector domain more explicit.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.94\textwidth]{../output/annular_sector_2d_shape_functions_3d.png}
+  \caption{Three-dimensional surface visualization of the four-node annular sector plate shape functions.}
+  \label{fig:annular_sector_2d_shape_functions_3d}
+\end{figure}
+
+The cylindrical-coordinate mapping is defined as
+\begin{equation}
+  R(r)=R_i+\Delta R\, r, \qquad
+  \theta(s)=\theta_s+\phi s ,
+  \label{eq:plate2d_polar_mapping}
+\end{equation}
+and the physical coordinates are
+\begin{equation}
+  x(r,s)=x_c+R(r)\cos\theta(s), \qquad
+  y(r,s)=y_c+R(r)\sin\theta(s).
+  \label{eq:plate2d_cartesian_mapping}
+\end{equation}
+Unlike a straight-sided Q4 element, this mapping represents the inner and outer circular arcs exactly.
+
+The Jacobian matrix is
+\begin{equation}
+  \mathbf{J}
+  =
+  \frac{\partial(x,y)}{\partial(r,s)}
+  =
+  \begin{bmatrix}
+    \Delta R\cos\theta & -R\phi\sin\theta \\
+    \Delta R\sin\theta &  R\phi\cos\theta
+  \end{bmatrix},
+  \qquad
+  \det\mathbf{J}=\Delta R\,\phi R .
+  \label{eq:plate2d_jacobian}
+\end{equation}
+Thus the area integration is performed over the natural square while retaining the exact polar area measure.
+
+The present paper focuses on annular sector elements with $R_i>0$. A compatible optional collapsed-coordinate cell for disk-like regions that include the center is summarized separately in Appendix~\ref{app:center_filled_cell}; it is not used in the numerical benchmark examples of this study.
+
+\subsection{Plane-Stress Element Stiffness}
+
+The in-plane displacement field is interpolated as
+\begin{equation}
+  \mathbf{u}(r,s)
+  =
+  \sum_{i=1}^{4}
+  h_i(r,s)
+  \begin{bmatrix}
+    u_i \\ v_i
+  \end{bmatrix}.
+\end{equation}
+Using the standard small-strain vector
+\begin{equation}
+  \boldsymbol{\varepsilon}
+  =
+  \begin{bmatrix}
+    \varepsilon_{xx} & \varepsilon_{yy} & \gamma_{xy}
+  \end{bmatrix}^{T},
+\end{equation}
+the strain-displacement relation is written as
+\begin{equation}
+  \boldsymbol{\varepsilon}=\mathbf{B}\mathbf{d}_e,
+\end{equation}
+where $\mathbf{d}_e=[u_1,v_1,\ldots,u_4,v_4]^T$. For a plate of thickness $t$, the element stiffness matrix is
+\begin{equation}
+  \mathbf{K}_e
+  =
+  t
+  \int_{0}^{1}\int_{0}^{1}
+  \mathbf{B}^{T}\mathbf{D}_{ps}\mathbf{B}
+  \det\mathbf{J}
+  \,dr\,ds ,
+  \label{eq:plate2d_stiffness}
+\end{equation}
+where $\mathbf{D}_{ps}$ is the plane-stress constitutive matrix.
+
+\subsection{Comparison with Straight-Sided Q4 Geometry}
+
+To illustrate the role of the geometry mapping, the curved annular sector element is compared with a standard straight-sided Q4 element using the same polar grid nodes. Table~\ref{tab:plate2d_q4_comparison} reports the Q4 area error and the ratios of reaction norm and maximum von Mises stress relative to the curved element for a prescribed radial displacement problem. The curved element has zero geometric area error up to numerical integration accuracy, whereas the Q4 element retains a polygonal approximation error that decreases only with circumferential refinement.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Two-dimensional comparison between the curved annular sector element and straight-sided Q4 geometry.}
+  \label{tab:plate2d_q4_comparison}
+  \input{../output/plate2d_q4_comparison_table.tex}
+\end{table}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.88\textwidth]{../output/compare_q4_annular_sector.png}
+  \caption{Geometry area error and reaction comparison for the two-dimensional annular sector and Q4 discretizations.}
+  \label{fig:plate2d_q4_comparison}
+\end{figure}
+
+This two-dimensional element highlights the main idea of the present work: the interpolation remains low-order and nodal, but the geometry is represented in coordinates that match the annular sector domain. The following section extends this construction through the axial coordinate to obtain the eight-node cylindrical-coordinate solid sector element.

@@ -1,0 +1,16 @@
+\section{Feasibility Notes for Shell-Type Benchmarks}
+\label{app:feasibility_notes}
+
+Two additional shell-type benchmark geometries were examined during preparation but are not used as quantitative benchmarks in the main text. They are documented here only to clarify the boundary of the present formulation.
+
+\subsection{Pinched Cylinder with Rigid End Diaphragms}
+
+The classical pinched cylinder with rigid end diaphragms is commonly used to test membrane-bending coupling in shell elements \cite{BucalemBathe1993HigherOrderMITC,KoLeeLeeBathe2017MITCBenchmarks}. The reference shell problem has length $L=600$, radius $R=300$, thickness $t=3$, Young's modulus $E=3.0\times10^6$, Poisson's ratio $\nu=0.3$, and two opposite point loads of magnitude $P=1$ applied at the cylinder midspan. The published loaded-point displacement is approximately $1.825\times10^{-5}$.
+
+A solid-discretized pinched-cylinder adaptation was examined using the present translational solid meshes. However, the fine H20 solid model did not reproduce the published shell reference with sufficient stability. The finest H20 solid solution used here gave a loaded-point displacement of $2.771\times10^{-6}$, which is only $1.518\times10^{-1}$ of the published shell value, and the H20 stability check between the two finest solid meshes gave a relative difference of $4.586\times10^{-1}$. Therefore, this case is not used as a quantitative benchmark in the main text.
+
+The discrepancy is attributed mainly to the benchmark adaptation rather than to the proposed formulation alone. A translational solid model does not directly reproduce the shell diaphragm and rotational boundary conditions, and the point load must be regularized over a small solid-surface patch. A meaningful comparison would require a carefully controlled shell-to-solid benchmark design with sufficient through-thickness resolution or enhanced strain technology.
+
+\subsection{Scordelis--Lo Roof}
+
+The Scordelis--Lo roof is another important shell obstacle-course benchmark. The present code can generate an open cylindrical sector solid, so the geometry itself is possible. However, a meaningful Scordelis--Lo adaptation would require shell-like diaphragm behavior, gravity loading, and sufficient through-thickness resolution or assumed-strain technology to avoid turning the example primarily into a low-order solid locking study. Since the present paper deliberately keeps a translational solid formulation and does not introduce shell kinematics or assumed-strain treatment, the Scordelis--Lo roof is not included as a production benchmark in this version.

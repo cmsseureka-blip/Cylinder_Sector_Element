@@ -1,0 +1,38 @@
+\documentclass[11pt]{article}
+
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage[numbers,sort&compress]{natbib}
+\usepackage[colorlinks=true,linkcolor=blue,citecolor=blue,urlcolor=blue]{hyperref}
+
+\title{A Coordinate-Reproducing Trigonometric Sector Solid Element for Cylindrical Stress Analysis}
+\author{Author Name}
+\date{}
+
+\begin{document}
+
+\maketitle
+
+\begin{abstract}
+This paper presents a trigonometric natural-coordinate sector element for small-deformation cylindrical and annular solid stress analysis. The motivation is that a standard low-order polynomial interpolation in the angular natural coordinate does not exactly represent the Cartesian coordinate functions associated with circular geometry. As a result, a low-order exact-geometry sector formulation can represent rigid translations but may fail Cartesian rigid rotations and constant-strain patch diagnostics. To address this mismatch, a three-point trigonometric angular basis is introduced in the natural coordinate direction associated with the circumferential angle. The construction is first presented as a six-node two-dimensional annular sector plate element, where the basis is shown to reproduce the constant function, $\cos\theta$, and $\sin\theta$ exactly over each sector. A twelve-node three-dimensional solid extension is then obtained by tensor product with a linear axial interpolation. Because the interpolation contains $1$, $x$, $y$, and $z$ over the exact circular annular sector, Cartesian affine displacement fields are represented exactly in the linearized kinematic setting. An angular-basis ablation shows that the improvement is not obtained merely by adding a mid-angle node: a twelve-node exact-geometry sector using a quadratic polynomial angular basis still has only three zero-energy modes and finite rigid-rotation and patch errors. Diagnostic tests show that the twelve-node trigonometric solid sector element has six zero-energy rigid-body modes, reproduces infinitesimal Cartesian rigid rotations to numerical precision, and passes single- and multi-element Cartesian constant-strain patch tests to round-off accuracy. In the Lame thick-cylinder benchmark, the element strongly reduces the angular discretization error and gives stress errors of order $10^{-4}$ with a single circumferential sector when twelve radial divisions are used. A radial-quadratic eighteen-node extension, denoted by trig18, is then used to separate angular reproduction error from radial interpolation saturation; in the same benchmark it reduces the volume-integrated stress and energy-norm errors to values comparable to H20 for matched radial node lines. Volume-integrated stress errors, a finite-length end-effect benchmark, and a self-equilibrated non-axisymmetric pressure-patch assessment further support the formulation for constrained cylindrical stress analysis. The formulation is not a finite-deformation formulation and is not a general-purpose replacement for arbitrary hexahedral meshes; rather, it is a geometry-fitted trigonometric sector element intended for circular annular sector domains where small strains, circular geometry, and radial pressure loading are central to the analysis.
+\end{abstract}
+
+\input{introduction}
+\input{formulation}
+\input{verification_and_examples}
+\input{conclusion}
+\appendix
+\input{center_filled_appendix}
+\input{feasibility_notes_appendix}
+\input{transition_element_appendix}
+\input{elliptic_extension_appendix}
+
+\bibliographystyle{unsrtnat}
+\bibliography{references}
+
+\end{document}
