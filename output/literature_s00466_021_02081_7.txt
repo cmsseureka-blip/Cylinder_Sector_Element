@@ -1,0 +1,1163 @@
+Computational Mechanics (2022) 69:23–44
+https://doi.org/10.1007/s00466-021-02081-7
+
+    ORIGINAL PAPER
+
+
+
+Self‑updated four‑node finite element using deep learning
+Jaeho Jung1,2 · Hyungmin Jun3 · Phill‑Seung Lee1
+
+Received: 30 March 2021 / Accepted: 29 July 2021 / Published online: 24 August 2021
+© The Author(s) 2021
+
+
+Abstract
+This paper introduces a new concept called self-updated finite element (SUFE). The finite element (FE) is activated through
+an iterative procedure to improve the solution accuracy without mesh refinement. A mode-based finite element formulation
+is devised for a four-node finite element and the assumed modal strain is employed for bending modes. A search procedure
+for optimal bending directions is implemented through deep learning for a given element deformation to minimize shear
+locking. The proposed element is called a self-updated four-node finite element, for which an iterative solution procedure
+is developed. The element passes the patch and zero-energy mode tests. As the number of iterations increases, the finite
+element solutions become more and more accurate, resulting in significantly accurate solutions with a few iterations. The
+SUFE concept is very effective, especially when the meshes are coarse and severely distorted. Its excellent performance is
+demonstrated through various numerical examples.
+
+Keywords Self-updated element · Finite element method · Four-node element · Shear locking · Kinematic modes · Deep
+learning
+
+
+1 Introduction                                                                 Ideally, the convergence of finite element (FE) solutions
+                                                                            should only depend on the mesh density. However, actual FE
+The finite element method (FEM) has been rapidly devel-                     solutions rely on domain geometry and material properties,
+oped since the 1950s when it was first introduced and suc-                  and under certain conditions of the foregoing, the solution
+cessfully commercialized. Compared with other numerical                     convergence can deteriorate; this is called locking. There
+analysis methods, the finite element method is more widely                  are various types such as shear locking, membrane lock-
+used in actual engineering fields. A key factor in its suc-                 ing, volumetric locking and so on. Over the past 50 years,
+cess is the use of element meshes, which allow the ease                     efforts have been devoted to develop various methods,
+of handling complex geometries and boundary conditions.                     such as reduced integration [1–4], incompatible mode [5,
+In addition, as the mesh becomes finer, the finite element                  6], assumed strain, and enhanced strain [7–9] techniques,
+solutions become more accurate; hence, this convergence                     for alleviating locking. However, the effectiveness of these
+characteristic is a crucial feature for ensuring the reliability            methods rapidly diminishes as the element meshes become
+of solutions.                                                               more distorted. The influence of this distortion becomes
+                                                                            even more severe on low-order elements, which are gener-
+                                                                            ally preferred in engineering practice.
+                                                                               This study proposes a completely different approach
+* Phill‑Seung Lee                                                           for improving FE solutions. We devise a new type of finite
+  phillseung@kaist.edu                                                      element called “self-updated finite element” (SUFE) and
+1
+                                                                            a method that considerably increases the accuracy of FE
+     Department of Mechanical Engineering, Korea Advanced
+     Institute of Science and Technology, 291 Daehak‑ro,
+                                                                            solutions through iterative analysis without mesh refine-
+     Yuseong‑gu, Daejeon 34141, Republic of Korea                           ment. In conventional FE analysis, the stiffness matrix of
+2
+     Korea Atomic Energy Research Institute, 989 Daedeok‑daero,
+                                                                            an element is determined by element geometry and mate-
+     Yuseong‑gu, Daejeon 34057, Republic of Korea                           rial properties. In the proposed technique, the key idea is
+3
+     Division of Mechanical System Engineering, Jeonbuk
+                                                                            to consider element deformation when calculating the stiff-
+     National University, 567, Baekje‑daero, Deokjin‑gu,                    ness matrix. First, the deformation is estimated through an
+     Jeonju‑si, Jeollabuk‑do 54896, Republic of Korea
+
+
+                                                                                                                              13
+                                                                                                                         Vol.:(0123456789)
+24                                                                                                   Computational Mechanics (2022) 69:23–44
+
+
+initial analysis; then, the improved stiffness matrix reflecting      Consider a mesh of four-node finite elements in the global
+this deformation is calculated. Thereafter, through a second       Cartesian coordinate system defined by 𝐢x and 𝐢y , as shown
+analysis, more accurate deformation is derived. By repeating       in Fig. 1a. The geometry of a four-node finite element m is
+the foregoing process, the FE solution accuracy improves.          interpolated by
+   The proposed concept is implemented for a two-dimen-                   4
+sional four-node plane-stress finite element. The objective               ∑                             ]T             ]T
+                                                                                                                                        (1)
+                                                                                                    [            [
+                                                                   𝐱=           hi (r, s)𝐱i with 𝐱 = x y and 𝐱i = xi yi ,
+is to improve the solutions by minimizing the shear lock-                 i=1
+ing effect on the four-node element through iterative analy-
+sis. Accordingly, a mode-based FE formulation is adopted.          where r and s are the natural coordinates in Fig. 1b, hi (r, s)
+The four-node element has three rigid-body modes and five          is the two-dimensional interpolation function of the standard
+deformation modes. Among the deformation modes, two dif-           isoparametric procedure corresponding to node i, and 𝐱i is
+ferent bending modes can be chosen according to the bend-          the position vector of node i in the global Cartesian coor-
+ing direction. For the bending modes, analytical bending           dinate system.
+strains are enforced using the assumed strain method. For              The corresponding displacement interpolation of the ele-
+a given element geometry, material properties, and element         ment is
+deformation, the optimal bending directions are determined         [ ]    4           [ ]
+such that the element strain energy is minimized. To resolve        u    ∑             u
+                                                                       =     hi (r, s) i ,                                              (2)
+the time-consuming problem of searching the optimal bend-           v    i=1
+                                                                                       vi
+ing directions, deep learning is employed. The four-node
+                                                                   where u and v are the displacements in the directions of 𝐢x
+self-updated finite element passes the patch and zero-energy
+                                                                   and 𝐢y, respectively, and ui and vi are the nodal displacements
+mode tests. The main advantage of this approach is that
+                                                                   at node i, respectively.
+highly accurate FE solutions can be derived even when the
+                                                                      The derivatives of displacements with respect to the global
+meshes are coarse and severely distorted.
+                                                                   coordinates are calculated using the Jacobian matrix, 𝐉:
+   In Sect. 2, the basic formulation of the standard four-
+node finite element is briefly reviewed. The mode-based            [ 𝜕u ]        [ ]
+                                                                                      𝜕u
+                                                                                             [ 𝜕v ]         [ ]
+                                                                                                                          𝜕v
+finite element formulation used for the SUFE is introduced           𝜕x
+                                                                     𝜕u     = 𝐉−1     𝜕r
+                                                                                      𝜕u   and           𝜕x
+                                                                                                         𝜕v       = 𝐉−1   𝜕r
+                                                                                                                          𝜕v
+in Sect. 3. The iterative solution procedure for the SUFE            𝜕y               𝜕s                 𝜕y               𝜕s
+                                                                                                                                        (3)
+is explained in Sect. 4. In Sect. 5, the use of deep neural
+                                                                                           [        𝜕y
+                                                                                                         ]
+                                                                                               𝜕x
+
+network to improve the numerical efficiency of the itera-                       with 𝐉 =       𝜕r
+                                                                                               𝜕x
+                                                                                                    𝜕r
+                                                                                                    𝜕y        .
+tive procedure is described. The results of various numerical                                  𝜕s   𝜕s
+
+tests are elaborated in Sect. 6. Finally, the conclusions are         The derivatives in Eq. (3) are utilized to obtain the strain-
+presented in Sect. 7.                                              displacement matrix, 𝐁m:
+
+                                                                   𝛆 = 𝐁m (r, s)𝐮,                                                      (4)
+2 Isoparametric finite element formulation
+                                                                                  ]T
+                                                                                                                                        (5)
+                                                                      [
+The basic formulation of the standard four-node finite is          𝛆 = 𝜀xx 𝜀yy 𝛾xy with 𝛾xy = 2𝜀xy ,
+reviewed in this section [10].
+
+
+Fig. 1  Four-node finite element
+in a global Cartesian coordinate
+system and b natural coordinate
+system
+
+
+
+
+13
+Computational Mechanics (2022) 69:23–44                                                                                                      25
+
+
+                                                                          where 𝐊 , 𝐔, and 𝐑 denote the stiffness matrix, displacement
+                           ]T
+                                                                  (6)
+   [
+u = u1 u2 u3 u4 v1 v2 v3 v4 ,
+                                                                          vector, and load vector for the entire FE model, respectively;
+where 𝛆 is the strain vector, and 𝐮 is the nodal displacement             ANm=1 is the FE assembly operator; and N is the number of
+vector of element m.                                                      finite elements in the FE model.
+  The stiffness matrix of the standard four-node finite ele-
+ment m is then obtained as
+
+                                                                          3 Mode‑based finite element formulation
+       ∫V
+             T    T
+𝐊m =        𝐁m 𝐂𝐁m dV,                                            (7)
+                                                                          The four-node finite element has eight nodal degrees of free-
+where V is the element volume, and 𝐂 is the material law
+                                                                          dom (DOFs). The number of kinematic modes that can be
+matrix.
+                                                                          represented by the finite element is equal to the number of
+  The equilibrium equation of an FE model is given by
+                                                                          DOFs. The kinematic modes shown in Fig. 2 can be catego-
+𝐊𝐔 = 𝐑 with 𝐊 = ANm=1 𝐊m ,                                        (8)     rized into three groups, as follows:
+
+
+
+
+Fig. 2  Kinematic modes of the four-node finite element in Fig. 1: a three rigid body modes (𝛗1, 𝛗2, and 𝛗3), b three constant strain modes (𝛗4,
+𝛗5, and 𝛗6), and c two linear strain modes (𝛗7 and 𝛗8); solid blue lines indicate kinematic mode shapes
+
+
+                                                                                                                                    13
+26                                                                                                                                             Computational Mechanics (2022) 69:23–44
+
+• Three rigid body (called zero strain) modes: two transla-                                         The nodal displacement vector of the four-node finite ele-
+  tional (𝛗1 and 𝛗2 ) and one rotational (𝛗3) modes                                               ment can be expressed using the eight kinematic modes in
+• Three constant strain modes: two stretching modes ( 𝛗4                                          Eqs. (9)–(11)
+  and 𝛗5) and one shearing (𝛗6) mode
+• Two linear strain modes: two bending modes (𝛗7 and 𝛗8)
+                                                                                                  𝐮 = 𝚽𝐪                                                                                         (14)
+
+   A kinematic mode-based formulation for the four-node
+                                                                                                                                            ]T
+                                                                                                                                                                                                 (15)
+                                                                                                          [            ]       [
+                                                                                                  with 𝚽 = 𝛗1 𝛗2 ... 𝛗8 and 𝐪 = q1 q2 ... q8 ,
+finite element incorporated with the assumed strain method
+is presented in this section.                                                                     where 𝚽 is the kinematic mode matrix, and 𝐪 is the general-
+                                                                                                  ized coordinate vector. By substituting Eqs. (14) into (4), the
+3.1 Modal representation of strain–displacement                                                  strain vector can be expressed as 𝐪:
+     matrix                                                                                                          ̂ m 𝐪,
+                                                                                                  𝛆 = 𝐁m 𝐮 = 𝐁m 𝚽𝐪 = 𝐁                                                                           (16)
+First, two translational and one rotational rigid body modes
+can be computed through the following form:                                                       in which 𝐁̂ is the matrix for relating the strains with the
+                                                                            T                     kinematic modes, and
+                    ⎡ 1 1 1 1 0 0 0 0⎤
+                                                                                            (9)
+�              �
+    𝛗1 𝛗2 𝛗3       =⎢ 0 0 0 0 1 1 1 1 ⎥ ,
+                                                                                                  ̂ m = 𝐞1 𝐞2 ... 𝐞7 𝐞8 with 𝐞i = 𝐁m 𝛗i for i = 1, 2, … , 8.
+                                                                                                       [               ]
+                    ⎣ −y1 −y2 −y3 −y4 x1 x2 x3 x4 ⎦
+                    ⎢                             ⎥                                               𝐁
+                                                                                                                                                          (17)
+where xi and yi are the coordinates of node i in the global                                             The strain–displacement relationship is given by
+Cartesian coordinate system. Note that the nodal compo-
+nents of the translational mode 𝛗1 are obtained when the                                            ̂m𝐪 = 𝐁
+                                                                                                  𝛆=𝐁     ̂ m 𝚽−1 𝐮 = 𝐁m 𝐮.                                                                      (18)
+displacement fields are u = 1 and v = 0. Similarly, the trans-
+lational mode 𝛗2 is obtained when u = 0 and v = 1, and the
+rotational mode 𝛗3 is obtained when u =  − y and v = x.                                           3.2 Assumed modal strain
+   Three constant strain modes (two stretching modes and
+one shearing mode) can be similarly obtained as                                                   It has been well known that shear locking occurs in bend-
+                                                                                                  ing. To improve the solutions by minimizing shear locking,
+                     ⎡ x1 x2 x3 x4 0 0 0 0 ⎤
+                                                                   T
+                                                                                                  the strain vectors, 𝐞7 and 𝐞8 in 𝐁  ̂ m , corresponding to the two
+                                                                                    (10)          bending modes (𝛗7 and 𝛗8) in the four-node finite element
+�              �
+    𝛗4 𝛗5 𝛗6       = ⎢ 0 0 0 0 y1 y2 y3 y4 ⎥ ,
+                     ⎣ y1 y2 y3 y4 0 0 0 0 ⎦
+                     ⎢                     ⎥                                                      m have to be assumed.
+                                                                                                     In Eq. (11), two bending modes are calculated in the
+where the components of the three constant strain modes                                           global Cartesian coordinate system. Noting that the bending
+are obtained when the displacement field is given by u = x                                        modes can be chosen differently according to the bending
+and v = 0 for the stretching mode 𝛗4 ; u = 0 and v = y for                                        directions is important.
+the stretching mode 𝛗5 ; u = y and v = 0 for the shearing                                            Consider a Cartesian coordinate system defined by two
+mode 𝛗6.                                                                                          orthonormal base vectors, 𝐢′ x and 𝐢′ y (called bending direc-
+   Two linear strain modes (two bending modes) can be cal-                                        tions), whose origin is at the same location as that of the
+culated by                                                                                        global Cartesian coordinate system, as shown in Fig. 3a. The
+                                                                                   ]T             basis vector, 𝐢′ x , has an angle, 𝛼m, from 𝐢x . The corresponding
+                                                         x2 +𝜐y2         x2 +𝜐y2
+                                                                                                  bending modes are obtained as follows:
+               [
+[        ]           x1 y1         ...   x4 y4         − 1 2 1 ... − 4 2 4
+    𝛗7 𝛗8 =            𝜐x12 +y21           𝜐x42 +y24                                    ,
+                   −               ... −                x1 y1      ...   x4 y4                                          [                                          x�2 +𝜈y�2         x�2 +𝜈y�2
+                                                                                                                                                                                                 ]T
+                          2                   2                                                                                 x1� y�1      ...     x4� y�4      − 1 2 1 ... − 4 2 4
+                                                                                    (11)
+                                                                                                  [             ]
+                                                                                                      𝛗�7 𝛗�8       =           𝜈x1�2 +y�2           𝜈x4�2 +y�2                                       ,
+                                                                                                                            −           1
+                                                                                                                                             ... −           4
+                                                                                                                                                                   x1� y�1     ...   x4� y�4
+where 𝜐 is Poisson’s ratio. The bending mode components                                                                             2                    2
+are obtained when the displacement field is given by                                                                                                                                             (19)
+                                                                                                  where x and y ′           ′ are the coordinates in the new Cartesian
+                         1( 2
+                           x + 𝜐y2 for the bending mode 𝛗7 ;                                      coordinate system defined by 𝐢′ x and 𝐢′ y , respectively.
+                                  )
+u = xy and v = −
+                         2                                                                           The nodal components of the bending modes in Eq. (19)
+                                                                                    (12)
+                                                                                                  are obtained as follows:
+        1( 2
+          𝜐x + y2 and v = xy for the bending mode 𝛗8 .
+                 )
+u=−
+        2
+                                                                                    (13)
+
+
+13
+Computational Mechanics (2022) 69:23–44                                                                                                 27
+
+
+
+
+Fig. 3  Bending directions and assumed deformed shapes: a bending direction angle, 𝛼m, and b assumed deformed shapes for bending modes 𝛗′ 7
+and 𝛗′ 8
+
+
+                  1 ( �2
+                                                                               ∫V
+u� = x� y� and v� = −x + 𝜐y�2 for bending mode 𝛗� 7 ;
+                               )
+                                                                       𝐊m =         𝐁Tm 𝐂𝐁m dV.                                       (26)
+                  2
+                                                       (20)
+      1                                                                   The element stiffness matrix in Eq. (26) depends on the
+u� = − 𝜐x�2 + y�2 and v� = x� y� for bending mode 𝛗� 8 ,
+        (        )
+      2                                                                bending directions determined by angle 𝛼m.
+                                                       (21)               The stiffness matrix of the FE model is assembled using the
+where u′ and v′ are the displacements in the x′ and y′ direc-          direct stiffness method:
+tions, respectively. The assumed deformed shape of the ele-
+                                                                       𝐊 = ANm=1 𝐊m .                                                 (27)
+ment domain obtained using Eqs. (20) and (21) is shown in
+Fig. 3b. Note that the deformed shape cannot be represented
+by the displacement interpolation of the standard four-node
+finite element in Eq. (2).                                             4 Iterative solution procedure
+   The corresponding analytical bending strains are employed
+as the assumed strains (𝐞′ 7 and 𝐞′ 8) for the bending modes (𝛗′ 7     The solution accuracy of the standard four-node finite ele-
+and 𝛗′ 8):                                                             ment deteriorates because of shear locking when the displace-
+                                                                       ments contain bending modes. Furthermore, the locking effect
+                                                                       becomes more severe when the element mesh is distorted
+                 ]T                     ]T
+𝐞�7 = 𝐓 y� −𝜐y� 0 and 𝐞�8 = 𝐓 −𝜐x� x� 0                       (22)
+       [                     [
+                                                                       [12–17]. In this section, an iterative procedure to alleviate
+                                                                       shear locking is introduced.
+               cos2 𝛼m         sin2 𝛼m       − sin 𝛼m cos 𝛼m ⎤
+         ⎡
+                                                                          The entire solution procedure that adopts the SUFE can
+with 𝐓 = ⎢     sin2 𝛼m         cos2 𝛼m        sin 𝛼m cos 𝛼m ⎥,
+                                               2 𝛼 − sin2 𝛼 ⎥          be divided into two stages. The preliminary stage determines
+           2 sin    cos    −2 sin    cos    cos
+         ⎢
+                 𝛼      𝛼         𝛼      𝛼
+                  m      m         m      m       m         m⎦
+                                                                       whether or not the iterative solution procedure proceeds. Once
+         ⎣
+                                                              (23)
+                                                                       the FE solution does not contain bending modes, the iterative
+where 𝐓 is the strain transformation matrix [11].                      procedure is unnecessary. The determination process is imple-
+  Finally, the strain-displacement matrix with the assumed             mented as follows.
+modal strains in Eq. (22) is obtained as follows:                         The equilibrium equation in Eq. (8) is solved using the
+                                                                       standard four-node finite elements to obtain the displacement
+                                                              (24)
+     ̂ � m 𝚽�   −1
+𝐁m = 𝐁
+                                                                       solution, 𝐔, and the corresponding strain energy,
+
+                                                                                                                                      (28)
+                                                                                     T
+     ̂ � = 𝐞1 ... 𝐞6 𝐞� 7 𝐞� 8 and 𝚽� = 𝛗1 ... 𝛗6 𝛗� 7 𝛗� 8 .
+          [                   ]        [                   ]
+with 𝐁 m
+                                                                       E = 0.5 ⋅ 𝐑 𝐔.
+                                                        (25)
+                                                                          Using the stiffness matrix in Eq. (27) and the solution (𝐔),
+   The stiffness matrix of the four-node finite element adopt-         the strain energy is calculated as
+ing the assumed modal strains is obtained as follows:
+                                                                                     T
+                                                                       E = 0.5 ⋅ 𝐔 𝐊𝐔,                                                (29)
+
+
+
+                                                                                                                               13
+28                                   Computational Mechanics (2022) 69:23–44
+
+Fig. 4  Flowchart of the iterative
+solution procedure for SUFE
+
+
+
+
+Fig. 5  Random generation of
+the nth normalized element
+geometry
+
+
+
+
+13
+Computational Mechanics (2022) 69:23–44                                                                                                    29
+
+Fig. 6  Random generation of
+normalized nodal displacements
+for the nth element geometry:
+a randomly generated displace-
+ments for an element with
+minimum number of constraints
+to remove rigid body motions;
+b normalization of generated
+displacements
+
+
+
+
+where 𝐊 is calculated using 𝛼m = 0 for all finite elements
+                                                                                       ∫V
+                                                                                                  (i)
+( m = 1 to N ).                                                          with 𝐊(i)
+                                                                               m
+                                                                                   =        𝐁(i)T
+                                                                                             m 𝐂𝐁m dV,                                   (32)
+   When E = E , the solution displacement, 𝐔 , only contains
+six kinematic modes, 𝛗1–𝛗6, except for the bending modes.                where angle 𝛼m ( 0◦ ≤ 𝛼m < 90◦ ) determines the optimal
+Therefore, any treatment for shear locking is unnecessary,               bending directions of element m, and 𝐮(i−1) is obtained from
+and the iterative solution procedure is not required.                    the solution displacement, 𝐔(i−1). This means that the opti-
+   Otherwise, in the iterative stage, for i = 1, 2, 3 …, the             mal bending directions minimize the strain energy stored in
+following equilibrium equation is repeatedly solved:                     the element under bending; consequently, shear locking is
+                                                                         minimized.
+                      E(i) − E(i−1)                                         The strain-displacement matrix in Eq. (32) is calculated
+𝐊(i) 𝐔(i) = 𝐑 until                 < 𝛿,                       (30)
+                          E(i−1)                                         using Eq. (24). Note that when the kinematic mode matrix,
+where 𝐊(0) = 𝐊 , E(i) = 0.5 ⋅ 𝐑T 𝐔(i) , and 𝛿 is the threshold           𝚽′, in Eq. (24) is singular, the strain–displacement matrix,
+value.                                                                   𝐁m , cannot be assembled. This can easily be resolved by
+   In iterating Eq. (30), the values of angle 𝛼 m for all finite         adding a small value (e.g., 0.001) to 𝛼m.
+elements in the FE model are determined by solving the fol-                 The entire solution procedure using the self-updated four-
+lowing optimization problem:                                             node finite element is shown in Fig. 4.
+
+𝛼m = min 𝐮(i−1)T 𝐊(i)
+                  m
+                      𝐮(i−1) for m = 1 to N                    (31)
+       𝛼m
+
+
+
+
+Fig. 7  Network configuration used for determining the bending direction angle (FC: fully connected layer; BN: batch normalization; ELU: expo-
+nential linear unit)
+
+
+                                                                                                                                  13
+30                                                                                                        Computational Mechanics (2022) 69:23–44
+
+Table 1  Cost function values           Number of           Number of train- Number of layers (network depth)
+of the training and test datasets       weights per layer   ing datasets
+according to the depth and              (network width)                      2            4              6                 8           10
+width of the neural network and
+training data size; The batch                                                (Cost function values of the training / test data)
+size is used as half the training
+                                        160                 50,000           3.14/3.23      1.80/2.51       0.84/1.79      0.70/1.50   0.63/1.30
+data size
+                                        160                 100,000          3.09/3.13      1.84/2.28       0.80/1.49      0.62/1.20   0.56/1.02
+                                        160                 200,000          3.05/3.05      1.88/2.10       0.94/1.35      0.64/1.01   0.57/0.84
+                                        320                  50,000          3.06/3.18      1.59/2.48       0.72/1.72      0.59/1.40   0.49/1.29
+                                        320                 100,000          3.03/3.08      1.52/2.16       0.62/1.47      0.47/1.13   0.43/1.01
+                                        320                 200,000          3.03/3.06      1.62/2.00       0.64/1.22      0.46/0.91   0.44/0.80
+                                        640                  50,000          2.99/3.16      1.15/2.43       0.42/1.62      0.51/1.38   0.39/1.19
+                                        640                 100,000          2.97/3.05      1.34/2.15       0.47/1.38      0.36/1.09   0.36/0.96
+                                        640                 200,000          2.98/3.01      1.49/1.92       0.51/1.20      0.38/0.88   0.37/0.81
+
+
+
+
+Table 2  Cost function values of the training and test datasets accord-        This section introduces the methodology for constructing
+ing to the activation function type using the network in Fig. 7; The        the neural network model in detail including data generation,
+network is trained with a total of 100,000 datasets (M = 100,000), and
+                                                                            network configuration, and training. The optimal bending
+the batch size is used as half of the training data size
+                                                                            direction angle is approximated through the trained neural
+Type of activation function                                                 network, and the angle is employed to update the stiffness
+None          ELU             Sigmoid         Tanh          Leaky ReLU      matrix of SUFE.
+(Cost function values of the training/test data)
+                                                                            5.1 Generation of training datasets
+4.39/4.40     0.64/1.48       0.72/1.50       0.46/1.55     0.64/1.50
+                                                                            Numerous training datasets, including random geometries,
+                                                                            displacements, and material properties, are required to
+5 Deep learning for estimating the optimal                                 train the neural network to accurately approximate the
+   bending directions                                                       optimal bending direction angle ( 𝛼 m ) of arbitrary four-
+                                                                            node finite elements. Because the processing of all data
+Solving the optimization problem described in Sect. 4 is the                spaces is extremely difficult, a previously developed
+most time-consuming step in the iterative solution procedure                methodology is applied [21] to reduce the amount of data
+for SUFE. To considerably reduce the computational time                     required to achieve efficient network training. Note that
+required to solve the optimization problem, a neural network                deep learning is used to generate stiffness matrices of finite
+can be used to approximate the result [18]. Here, the neural                elements in Ref. [21].
+network is constructed to determine a suitable bending direc-                   The geometry of a four-node element is determined by
+tion angle, 𝛼 m . Recently, applications of neural networks to              its four nodal positions. A normalized geometry is adopted
+the finite element method have been studied [19–21].                        to represent all similar shapes [21]. Here, the normalized
+                                                                            geometry refers to a quadrilateral where the two nodes
+
+
+
+
+Fig. 8  Histograms of 𝛼 in the a training and b test datasets
+
+
+13
+Computational Mechanics (2022) 69:23–44                                                                                                31
+
+Fig. 9  Preprocessing to obtain
+network inputs: a original and b
+normalized element geometries
+
+
+
+
+(node 1 and 2) at either end of the longest side are fixed              geometry is generated by four values (i.e., the coordinates
+at (0, 0) and (1, 0) in the two-dimensional (2D) Carte-                 of nodes 3 and 4): x3 , y3 , x4 , and y4 [21].
+sian coordinate system. To generate the nth geometry, two                  The optimal bending directions depend on the nodal
+other nodes (nodes 3 and 4) are placed randomly, as shown               displacements representing the deformed shapes of the
+in Fig. 5. In the geometry generation, extremely distorted              finite element. Normalized nodal displacements are con-
+geometries are excluded. Excluded geometries are quadri-                sidered to represent all similar deformed shapes. Con-
+laterals whose interior angle is less than 1° or greater than           sider an element subjected to the minimum number of
+179° and those whose ratios between the maximum and                     constraints to prevent rigid body motions, as shown in
+minimum side lengths exceed 100. Then, the normalized                   Fig. 6a. Then only five nodal displacements (i.e., u2 , u3, v3,
+
+
+
+
+Fig. 10  Preprocessing of nodal displacements for network inputs: a     d elimination of rotational rigid body mode, and e nomalization of
+initial arbitrary nodal displacements, b rotation of element geometry   nodal displacements
+and displacements, c elimination of translational rigid body modes,
+
+
+                                                                                                                              13
+32                                                                                                 Computational Mechanics (2022) 69:23–44
+
+u4 , and v4 ) can represent the entire deformed shape. The               shown in Fig. 7. The angle 𝛼 (n) of the training dataset is
+nth normalized nodal displacement is generated by                        used for the cost function C(𝛉):
+        u�2            u�3             v�3                                           M                1
+                                                                                1 ∑|
+u2 =          , u3 =         , v3 =          ,                                        |𝛼(𝛉) − 𝛼 (n) | ,                               (36)
+                                                                                                    |2
+     �
+    𝛿max          �
+                 𝛿max                  �
+                                      𝛿max                               C(𝛉) =
+                                                                                M n=1 |
+                                                               (33)
+                                                                                                    |
+     u�               v�
+u4 = � 4 , and v4 = � 4 ,                                                where 𝛉 denotes the network weights, and M is the total
+    𝛿max            𝛿max
+                                                                         number of training datasets.
+where u′2 , u′3, v′3, u′4 , and v′4 are uniformly generated random           The deep neural network shown in Fig. 7 is modeled
+numbers ranging from −1.0 to 1.0, and 𝛿max         ′
+                                                      is the largest     using a fully connected neural network with 10 layers; The
+among the absolute values of the five generated random                   neural network depth is 320, and batch normalization is
+numbers.                                                                 applied to each layer. The effect of the network structure
+   Poisson’s ratio, 𝜐 , is also randomly generated with a                and data size on the cost function values of the training and
+uniform distribution in the range 0–0.499999999, and                     test datasets is shown in Table 1. As the depth and width of
+Young’s modulus is arbitrarily chosen because it does not                the network and training data size increase, the cost function
+affect the determination of the optimal bending directions.              values decrease. In this study, the network structure shown
+   The optimal bending direction angle, 𝛼 (n) , is required              in Fig. 7 was adopted in consideration of efficiency.
+as labeled data for the generated nth geometry, displace-                    To account for the nonlinear behavior of the training
+ments, and material properties. The angle is calculated by               datasets, an exponential linear unit used as the activation
+solving the optimization problem in Eq. (31). The well-                  function is added to each neuron. The effect of the activa-
+known Nelder–Mead method [22] is employed, and 30 ini-                   tion function type on the cost function values of the training
+tial seeds evenly distributed in the range 0°–90° of angle               and test datasets is shown in Table 2. The results show that
+𝛼 are considered to find the global optimum.                             using the activation function results in smaller cost function
+   Finally, the nth training dataset, 𝐃(n), is configured as             values, but there is no significant difference in the results for
+                                                                         the activation function type.
+𝐃(n) = 𝐆(n) 𝛼 (n)                                               (34)         To correctly infer the value of 𝛼m , 3,000,000 training
+        [              ]
+
+                                                                         datasets and 50,000 test datasets are utilized. Histograms of
+with                                                                     𝛼 (n) in the training and test datasets are shown in Fig. 8. The
+                                   ](n)                                  distribution of the two datasets is similar.
+𝐆(n) = x3 y3 x4 y4 u2 u3 v3 u4 v4 𝜐 .                          (35)
+      [
+                                                                             TensorFlow [23] is used as the application programming
+                                                                         interface to model and train the neural network. Adam opti-
+                                                                         mization [24] is adopted as the optimizer, and Xavier initial-
+5.2 Network configuration and training                                  izer [25] is applied to randomize the initial weights of the
+                                                                         neural network. Training is executed for 30,000 epochs, and
+The neural network model architecture with 10 inputs (four               a batch size of 50,000 is used. The learning rate linearly con-
+nodal coordinates, five nodal displacements, and one Pois-               verged from 0.01 to 0 as the epoch progressed to approach
+son’s ratio), one output ( 𝛼(𝛉) ), and ten hidden layers is              better results. As a result of training, the average errors of
+
+
+Table 3  List of finite elements         Element           Description                                                         References
+used for comparison. The
+Q8 element is an eight-node              Q4                Standard four-node quadrilateral element                            [10]
+element unlike the others
+                                         Q8                Standard eight-node quadrilateral element                           [10]
+                                         QM6               Four-node quadrilateral element with incompatible modes             [6]
+                                         P-S               Four-node stress-hybrid element                                     [7]
+                                         SPS               Four-node hybrid stress elements with adjustable parameters         [30]
+                                         B-QE4             Four-node assumed strain element (B-bar)                            [37]
+                                         QACM4             Four-node incompatible element using QACM-I                         [38]
+                                         NQ10              Four-node incompatible hybrid stress element                        [16]
+                                         GC-Q6             Four-node generalized conforming element                            [39]
+                                         PEAS7             Four-node assumed strain element                                    [12]
+                                         2D-MITC4/1        Four-node assumed strain element based on the MITC method           [31]
+                                         SU4               Proposed four-node element                                          –
+
+
+
+13
+Computational Mechanics (2022) 69:23–44                                                                                                          33
+
+
+
+
+Fig. 11  Geometries used for a patch test (q = 1.0, E = 3.0 × 107, 𝜐 = 0.3, and thickness = 1) and b zero-energy mode test (E = 1.5 × ­103, 𝜐 = 0.3,
+and thickness = 1)
+
+
+the training and test datasets are 0.274° and 0.438°, respec-               5.3 Estimation of the bending direction angle
+tively. All training and evaluation calculations are performed                   from the trained network
+using NVIDIA Tesla V100 (5120 CUDA cores and 32 GB
+memory).                                                                    Normalized geometries, normalized displacements, and
+                                                                            Poisson’s ratios were employed for efficient network train-
+                                                                            ing. To use the trained neural network for the iterative solu-
+                                                                            tion procedure proposed in Sect. 4, preprocessing the geom-
+                                                                            etry and displacements of the four-node finite element m is
+                                                                            required to obtain network inputs, as shown in Fig. 9.
+
+
+
+
+Fig. 12  Cantilever beam for rotational frame invariance test: a problem description (L1 = 8, L2 = 2, H = 5, P = 0.2, E = 100, 𝜐 = 0.3, and thick-
+ness = 1) and beam geometries rotated by b 30° and c 60° relative to x-axis
+
+
+                                                                                                                                       13
+34                                                                                                          Computational Mechanics (2022) 69:23–44
+
+Table 4  Tip displacements at point A of the cantilever beam for rota-      Consider the eight nodal displacements (ui and vi ) of the
+tion dependency test shown in Fig. 11; values in parentheses are final   four-node finite element m . The nodal displacements are
+numbers of iterations
+                                                                         rotated through angle 𝛽 to match the displacements with
+Rotation    Tip displacements                                            the normalized geometry, as shown in Fig. 10b. Transla-
+angle (°)                                                                tional and rotational rigid-body motions are eliminated
+                                                          Normalized
+                                            √
+            uA              vA               u2A + v2A
+                                                                         because the optimal bending directions are not affected by
+                                                                         rigid body motions, as shown in Fig. 10c and d. Then the
+0           − 2.400E-02 − 4.800E-02 5.367E-02             0.9938 (1)
+                                                                         resulting nodal displacements are normalized, as shown
+10          − 1.530E-02 − 5.143E-02 5.366E-02             0.9937 (2)
+                                                                         in Fig. 10e.
+20          − 6.145E-03 − 5.328E-02 5.364E-02             0.9933 (3)
+                                                                            According to the explained procedure, the normalized nodal
+30         3.195E-03       − 5.353E-02 5.363E-02          0.9931 (4)
+                                                                         displacements, ui and vi, can be calculated by the following
+40         1.246E-02        − 5.218E-02 5.365E-02         0.9934 (5)
+                                                                         equations:
+50         2.137E-02        − 4.926E-02 5.370E-02         0.9944 (6)
+60         2.958E-02        − 4.479E-02 5.368E-02         0.9940 (4)                     û i          v̂
+70         3.686E-02        − 3.896E-02 5.363E-02         0.9932 (3)
+                                                                         ui =                 and vi = i for i = 1, 2, 3, 4                   (38)
+                                                                                        𝛿max          𝛿max
+80         4.317E-02        − 3.198E-02 5.373E-02         0.9950 (3)
+90         4.800E-02        − 2.400E-02 5.367E-02         0.9938 (1)     with
+                         √
+                          u2A + v2A
+                                                                                                                                              (39)
+                                                                                                (           )
+Reference solution [27]:            = 5.400E-02                          û i = ũ i − ũ 1 − yi ṽ 1 − ṽ 2 ,
+
+
+                                                                                                                                              (40)
+                                                                                                (           )
+    The geometry normalization shown in the figure is per-               v̂ i = ṽ i − ṽ 1 + xi ṽ 1 − ṽ 2 ,
+formed for the four-node element used in the FE model. The
+FE connectivity is assigned such that the side length between
+                                                                         [          ]          [      ]
+                                                                             ũ i                  ui
+nodes 1 and 2 is the largest. Then, the normalized nodal                     ṽ i
+                                                                                        = 𝐑T
+                                                                                                   vi
+                                                                                                       ,                                      (41)
+coordinates 𝐱i ( xi and yi ) as inputs of the neural network
+are obtained by translating, rotating, and resizing the nodal            where xi and yi are the nodal coordinates of element m , and
+coordinates, 𝐱i , of the finite element m [21]:                          𝛿max is the largest among the calculated absolute values of û i
+         (         )                                                     and v̂ i for all nodes. As a result, u1, v1, and v2 become zero,
+      𝐑T 𝐱 i − 𝐱 1                                                       and the remaining non-zero displacements, u2, u3, v3, u4, and
+𝐱i =                 for i = 1, 2, 3, 4                     (37)
+           lmax                                                          v4 , are used as network inputs.
+           [                 ]                                               Poisson’s ratio (𝜐) is used as an input without any modifi-
+             cos 𝛽 − sin 𝛽                                               cation into the neural network. By using the network inputs
+with 𝐑 =                      , where 𝐑 is the rotation matrix, 𝛽
+             sin 𝛽 cos 𝛽                                                 given by
+is the angle between the longest side and x-axis, and lmax is
+the largest side length.
+
+
+Fig. 13  Cook’s skew beam
+problem: a problem descrip-
+tion (P = 1, E = 1, 𝜐 = 1∕3, and
+thickness = 1) and b FE meshes
+used
+
+
+
+
+13
+Computational Mechanics (2022) 69:23–44                                                                                              35
+
+Table 5  Displacements at point    Elements       vA                                         Normalized vA
+A (vA) for Cook’s skew beam
+shown in Fig. 13a; values in                      1×1      2×2       4×4   8×8     16 × 16   1×1     2×2     4×4     8×8     16 × 16
+parentheses are final numbers of
+iterations for the SU4 element     Q4               5.97 11.85 18.30       22.08   23.43     0.249   0.492   0.763   0.921   0.978
+                                   Q8              17.22 21.72 23.71       23.88   23.93     0.718   0.948   0.989   0.997   0.999
+                                   QM6             15.92 21.05 23.02       23.69   23.88     0.664   0.878   0.961   0.989   0.996
+                                   P-S                –     21.13 23.02    23.69   23.88      –      0.882   0.961   0.989   0.996
+                                   B-QE4              –     21.35 23.04       −    23.88      –      0.891   0.961    –      0.996
+                                   QACM4              –     20.74 22.99    23.69      −       –      0.865   0.959   0.989    –
+                                   GC-Q6              –     27.61 24.31    23.99      −       –      1.152   1.014   1.001    –
+                                   2D-MITC4/1         –     19.61 22.64    23.59   23.86      –      0.818   0.945   0.984   0.995
+                                   SU4             25.47 22.97 23.90       23.96   23.95     1.063   0.958   0.997   1.000   0.999
+                                   (𝛿 = 0.01)      (5)      (2)      (2)   (2)     (2)       (5)     (2)     (2)     (2)     (2)
+                                   SU4             25.47 23.74 23.91       23.96   23.95     1.063   0.991   0.998   1.000   0.999
+                                   (𝛿 = 0.001)     (6)      (12)     (3)   (2)     (2)       (6)     (12)    (3)     (3)     (2)
+                                   SU4             25.47 23.78 23.93       23.96   23.95     1.063   0.992   0.998   1.000   0.999
+                                   (𝛿 = 0.0001)    (6)      (21)     (5)   (3)     (2)       (6)     (21)    (5)     (3)     (2)
+                                   Reference solution [32]: vA = 23.965
+
+
+
+
+Fig. 14  Normalized vertical
+displacement in Cook’s skew
+beam with respect to a number
+of iterations and b number of
+element layers, N
+
+
+
+
+                                                             (42)     parameter, cantilever beams modeled using distorted ele-
+        [                            ]
+𝐆input = x3 y3 x4 y4 u2 u3 v3 u4 v4 𝜐 ,
+                                                                      ments, thick and thin curved beams, and strap plate. To thor-
+                                                                      oughly investigate the performance of SUFE, the results are
+the output, 𝛼out , of the trained network is derived. Finally, the    compared with those of several existing elements listed in
+bending direction angle, 𝛼m, for element m is calculated by           Table 3. All compared elements pass the patch test. In this
+                                                                      section, the self-updated four-node element is called “SU4.”
+                                                                      Note that the Q8 element in Table 3 is an eight-node element
+𝛼m = 𝛽 + 𝛼out .                                              (43)
+                                                                      unlike the others.
+                                                                         The smaller 𝛿 , the higher the accuracy, but the more iter-
+                                                                      ations, see Table 5. In the following numerical examples,
+6 Numerical results                                                  the iterations are performed using a threshold 𝛿 of 0.001 by
+                                                                      default.
+In this section, three basic tests are performed for the SUFE            The computations are performed using Python scripts on
+to verify its performance through several numerical prob-             an AMD Ryzen 3900X @ 3.80 GHz, 64-GB RAM, 64-bit
+lems: Cook’s skew beam, MacNeal’s cantilever beam, can-               Windows 10 operating system. The linear equations are
+tilever beam modeled using two elements with distortion
+
+
+                                                                                                                           13
+36                                                                                                    Computational Mechanics (2022) 69:23–44
+
+
+
+
+Fig. 15  Convergence curves for Cook’s skew beam: a relative strain energy error with respect to element size (bold line represents the optimal
+convergence rate); b relative strain energy error with respect to number of iterations
+
+
+
+
+Fig. 16  Shear stress distribu-
+tions calculated in Cook’s skew
+beam using the SU4 element
+with N = 8: a iteration = 0 and
+b iteration = 1; c reference
+solution obtained using standard
+nine-node quadrilateral ele-
+ments with N = 64
+
+
+
+
+13
+Computational Mechanics (2022) 69:23–44                                                                                            37
+
+solved using a sparse solver in the Python package, NumPy                  The zero-energy mode test has been widely used to ver-
+[26].                                                                   ify that a finite element can correctly represent rigid body
+                                                                        motions; the four element geometries shown in Fig. 11b are
+6.1 Basic numerical tests                                              considered. In calculating the stiffness matrix of an SUFE,
+                                                                        the element deformation is used as the input. Accordingly,
+In this section, we perform three basic tests: patch test, zero-        the zero-energy mode test is performed considering various
+energy mode test, and rotation dependency test. The patch               element deformations. The SU4 element correctly produces
+test is passed if constant stress fields are represented exactly        only three rigid body modes (two translations and one rota-
+considering shearing and stretching in the finite element               tion mode) without any spurious energy mode in all geom-
+model in Fig. 11a [10]. The self-updated four-node finite               etry cases regardless of element deformation. That is, the
+element (SU4) passes the standard patch tests.                          SU4 element passes the zero-energy mode test.
+
+
+
+Fig. 17  MacNeal’s beam
+subjected to two load cases: tip
+shear force P and tip bending
+moment M (L = 6, H = 0.2,
+P = 1, M = 0.2, E = 1 × 107,
+𝜐 = 0.3, and thickness = 0.1);
+three different mesh patterns:
+a regular (Mesh I), b parallelo-
+gram (Mesh II), and c trapezoi-
+dal (Mesh III) meshes
+
+
+
+
+Table 6  Normalized vertical       Elements        Load P                                          Load M
+displacements at point A for
+MacNeal’s cantilever beam                          Mesh I          Mesh II         Mesh III        Mesh I       Mesh II     Mesh III
+subjected to either tip shear
+force or tip moment; values in     Q4              0.093           0.034            0.027           0.093       0.031       0.022
+parentheses are final numbers of   Q8              0.982           0.899            0.980           0.991       0.919       0.996
+iterations for SU4 element         QM6             0.993           0.632            0.051           1.000       0.727       0.045
+                                   P-S             0.993           0.798            0.221           1.000       0.852       0.167
+                                   PEAS7           0.982           0.795            0.217            –           –           –
+                                   QACM4           0.995           0.635            0.052           1.000       0.722       0.046
+                                   SU4             0.993 (1)       0.994 (1)        0.994 (1)       1.000 (1)   1.000 (1)   1.000 (1)
+                                   Reference solutions are − 0.1081 for load P and − 0.0054 for load M [29]
+
+
+
+
+Fig. 18  Cantilever beam mod-
+eled using two elements with
+distortion parameter, e (L = 10,
+H = 2, M = 2000, E = 1500,
+𝜐 = 0.25, and thickness = 1)
+
+
+
+
+                                                                                                                            13
+38                                                                                                    Computational Mechanics (2022) 69:23–44
+
+Table 7  Normalized vertical         Elements        Distortion parameter, e
+displacements at point A in
+the cantilever modeled using                         0               1             2              3                4               4.9
+two elements with distortion
+parameter, e; values in              Q4              0.280            0.144        0.098          0.083            0.071           0.062
+parentheses are final numbers of     Q8              1.000            0.993        0.891          0.597            0.320           0.197
+iterations for the SU4 element       QM6             1.000            0.673        0.624          0.657            0.669           0.648
+                                     P-S             1.000            0.679        0.631          0.672            0.700           0.703
+                                     SPS              –               1.100        1.208          1.332            1.479           1.639
+                                     QACM4           1.000            0.665        0.601          0.614            0.603           0.560
+                                     SU4             1.000 (1)        1.000 (1)    1.000 (1)      1.000 (1)        1.000 (1)       1.000 (1)
+                                     Reference (exact) solution [30]: vA = 100
+
+
+
+
+                                                                              The rotation test is intended to investigate the angular
+                                                                          dependency of the finite element solution. The cantilever
+                                                                          beam shown in Fig. 12 is considered [27]. It is discre-
+                                                                          tized into two distorted elements with lengths L1 = 8 and
+                                                                          L 2 = 2; the width is H = 5 and thickness = 1. The plane
+                                                                          stress condition is used, and the material properties are
+                                                                          Young’s modulus (E) = 100 and Poisson’s ratio (𝜐) = 0.3. A
+                                                                          moment with P = 0.2 is applied at the free end. The beam
+                                                                          geometry is rotated counterclockwise by up to 90° at 10°
+                                                                          increments with respect to the x-axis. Table 4 lists the tip
+                                                                          displacements at point A as the rotation angle varies. The
+                                                                          SUFE provides almost the same results regardless of the
+                                                                          rotation angle.
+
+                                                                          6.2 Cook’s skew beam
+
+                                                                          To further examine the SUFE, widely known benchmark
+                                                                          problems are solved. The first benchmark test is Cook’s
+                                                                          skew beam problem [28]. The geometric dimensions and
+                                                                          boundary conditions used are shown in Fig. 13a. The plane
+Fig. 19  Normalized vertical displacements at point A according to        stress condition is assumed, and the material properties are
+distortion parameter, e, in the cantilever beam modeled using two ele-    Young’s modulus (E) = 1.0 and Poisson’s ratio (𝜐) = 1/3. A
+ments; reference solution is vA = 100 [30]
+
+
+
+
+Fig. 20  Stress distributions calculated using elements Q4, QM6, and SU4 for the cantilever beam shown in Fig. 19 with distortion parameter
+(e) = 4.9; reference solutions obtained using standard nine-node quadrilateral elements with 4 × 20 regular mesh
+
+
+13
+Computational Mechanics (2022) 69:23–44                                                                                              39
+
+Fig. 21  Cantilever beam
+modeled using five distorted
+elements (P = 150, M = 2000,
+E = 1500, 𝜐 = 0.25, and thick-
+ness = 1)
+
+
+
+
+Table 8  Normalized vertical deflection at point A (vA) and normal-      shear force, P = 1 (1/16 force per unit length), is applied at
+ized stress at point B (𝜎B) for the cantilever beam modeled using five   the right end. The solutions of the skew beam are obtained
+distorted elements; values in parentheses are final numbers of itera-
+                                                                         using N × N element meshes (N = 2, 4, 8, and 16). The ref-
+tions for the SU4 element
+                                                                         erence solution of the vertical displacement at point A is
+Elements       Load M                       Load P                       23.965, as given in Ref. [28].
+               vA             𝜎B            vA             𝜎B               To investigate the predictive capability of SUFE in detail,
+                                                                         convergence studies are performed. The solution accuracy
+Q4             0.457           0.587        0.494          0.604
+                                                                         is measured using the relative strain energy error, which is
+Q8             0.997           0.994        0.990          1.000
+                                                                         given as
+QM6            0.961           0.837        0.956          0.850
+P-S            0.962           1.005        0.957          1.021               | E − Eh |
+                                                                         Ee = || ref    |,                                         (44)
+NQ10           0.960           0.995        0.954          0.993               | Eref |
+                                                                                        |
+SPS            1.021           1.000         –              –
+GC-Q6          0.950           1.012        0.937          1.033         where Eref and Eh denote the strain energies stored in the
+B-QE4          0.965           1.001        0.958          0.964         entire structure obtained from the reference and FE solu-
+QACM4          0.960           1.005        0.955          1.021         tions, respectively. The optimal convergence of the relative
+SU4            1.000 (1)       1.000 (1)    0.999 (2)      1.030 (2)     strain energy error is estimated as Ee ≅ ch2, where c is a con-
+Reference solutions [16]:                                                stant, and h is the element size. In the convergence curves,
+vA = 100 and 𝜎B =  − 3000 for load M                                     h = 1/N is used. The reference solution, Eref , is obtained
+vA = 102.6 and 𝜎B =  − 4050 for load P                                   using the 100 × 100 element mesh of standard nine-node
+                                                                         quadrilateral elements.
+                                                                            Table 5 lists the deflections at point A ( vA ) and their
+                                                                         normalized values. The proposed element yields accurate
+
+
+
+
+Fig. 22  Thick and thin curved beams: a thick beam (R = 10, H = 5, P = 600, E = 1000, 𝜐 = 0, and thickness = 1) and b thin beams (P = 1,
+E = 365,010 (for case H/R = 0.03) and E = 44,027,109 (for case H/R = 0.006), 𝜐 = 0, and thickness = 1)
+
+
+                                                                                                                             13
+40                                                                                                   Computational Mechanics (2022) 69:23–44
+
+Table 9  Normalized vertical deflection at point A in the thick curved   iterations, the solution rapidly converges to the reference.
+beam shown in Fig. 22a; values in parentheses are final numbers of       The normalized value of vA according to the number of lay-
+iterations for the SU4 element
+                                                                         ers (N) are shown Fig. 14b. The SU4 element has an excel-
+Elements                                                Normalized       lent convergence behavior.
+                                                        deflection, vA      The convergence curves are shown in Fig. 15a; even when
+Q4                                                      0.643            only one iteration is executed, the SU4 element outperforms
+Q8                                                      0.990            the other elements. The convergence behavior of strain
+QM6                                                     0.939            energy according to the number of iterations is illustrated in
+P-S                                                     0.939            Fig. 15b. At the beginning of the iteration, the strain energy
+PEAS7                                                   0.939            rapidly converges to a certain level. As the mesh becomes
+QACM4                                                   0.939            finer, the convergence with respect to the iterations becomes
+2D-MITC4/1                                              0.916            faster.
+SU4                                                     0.963 (3)           The shear stress contour plots obtained using SU4 ele-
+Reference solution [38]: vA = 90.1                                       ments with N = 8 layers are shown in Fig. 16; the itera-
+                                                                         tions are 0 and 1. The reference stress distribution shown
+                                                                         in Fig. 16c is calculated using a 64 × 64 mesh of standard
+Table 10  Vertical displacements at point A in the thin curved beam      nine-node quadrilateral elements [10]. In the first iteration,
+shown in Fig. 22b; values in parentheses are final numbers of itera-     the shear stress distribution in the SU4 element rapidly
+tions for the SU4 element
+                                                                         improves.
+Elements                       Vertical displacements
+                               H/R = 0.03               H/R = 0.006      6.3 MacNeal’s cantilever beam
+Q4                              0.016                   0.001            Consider MacNeal’s cantilever beam problem [29], which
+Q8                              0.992                   0.992            has been frequently employed to test the sensitivity of quad-
+QM6                             0.650                   0.173            rilateral elements to mesh distortion. The cantilever beam
+QACM4                           0.639                   0.026            shown in Fig. 17 has a length (L) = 6, width (H) = 0.2, and
+SU4                             1.005 (4)               1.003 (4)        thickness = 0.1. The plane stress condition is assumed, and
+Reference solution [38]: vA = 1.0                                        the material properties are Young’s modulus (E) = 1.0 × ­107
+                                                                         and Poisson’s ratio ( 𝜐) = 0.3. The beam is clamped at the
+                                                                         left end, and two loading cases are considered: (I) shear
+solutions even when the meshes are considerably coarse                   force P = 1 and (II) moment M = 0.2 at the free end.
+(N = 1 and 2); Fig. 14a shows the normalized value of                    Three different mesh patterns, including regular (Mesh I),
+vA with respect to the number of iterations. Within a few
+
+
+
+
+Fig. 23  Bending directions calculated by the SU4 elements and effec-    cate differences between the calculated and ideal bending directions;
+tive stress distributions for the thin beam case (H/R = 0.03); green     reference stress distribution obtained using standard nine-node quad-
+arrows show bending directions, and values right next to arrows indi-    rilateral elements
+
+
+13
+Computational Mechanics (2022) 69:23–44                                                                                                       41
+
+
+
+
+Fig. 24  Strap plate problem: a problem description (q = 10 force per unit length, E = 2 × 1011, 𝜐 = 0.3, and thickness = 0.01), b reference mesh
+and c element meshes used
+
+
+parallelogram (Mesh II), and trapezoidal (Mesh III) meshes,               shown in Fig. 18. The geometry of the two elements varies
+are considered.                                                           with respect to the distortion parameter, e, which reflects
+   Table 6 summarizes the normalized vertical displace-                   the degree of element distortion. The cantilever beam has a
+ments at point A. The reference solutions are −0.1081 for the             length (L) = 10, width (H) = 2, and thickness = 1. The plane
+shear load case and −0.0054 for the moment load case. Even                stress condition is considered, and the material properties
+with only one iteration, the SU4 element exhibits highly                  are Young’s modulus (E) = 1500 and Poisson’s ratio ( 𝜐)
+accurate solutions in all three mesh patterns regardless of               = 0.25. The cantilever is subjected to a bending moment
+mesh distortion. The SU4 element produces considerably                    M = 2000 at the right end. The exact solution of the vertical
+more accurate solutions than the other elements with paral-               displacement at point A is 100, as given in Ref. [30].
+lelogram (Mesh II) and trapezoidal (Mesh III) meshes.                        The cantilever is modeled using two four-node elements.
+                                                                          As parameter e varies from 0 to 4.9, the two finite elements
+6.4 Cantilever beam modeled using two elements                           become more distorted. The normalized displacements at
+     with distortion parameter                                            point A are listed in Table 7 and Fig. 19. The SU4 element
+                                                                          yields the exact solution regardless of the magnitude of e
+To further test the mesh distortion sensitivity, modeling                 even with only one iteration, whereas the other elements
+the cantilever beam using two elements is considered as                   suffer the effects of mesh distortion. The stress distributions
+
+
+                                                                                                                                     13
+42                                                                                                 Computational Mechanics (2022) 69:23–44
+
+
+
+
+Fig. 25  Performance of the SUFE: a computational efficiency and b
+convergence curves for the strap plate problem; Computation time is
+measured in seconds, and the number of element layers ( N ) is dis-
+played near each mark
+
+
+that are calculated using elements Q4, QM6, and SU4 when
+e = 4.9 are shown in Fig. 20.
+
+6.5 Cantilever beams modeled using distorted
+     elements
+
+As shown in Fig. 21, a cantilever beam is modeled with five
+distorted quadrilateral elements. Two loading cases are con-
+sidered: (I) moment M = 2000 and (II) shear force P = 150
+at the free tip. The plane stress condition is considered, and        Fig. 26  Effective stress distributions obtained using the SU4 element
+the material properties are Young’s modulus (E) = 1500 and            for the strap plate problem
+Poisson’s ratio (𝜐) = 0.25. Table 8 lists the vertical displace-
+ments at point A and stresses at point B. The SU4 element
+provides the exact solutions for load case (I) and highly             thick and thin beam problems, the plane stress condition is
+accurate results for load case (II).                                  assumed.
+                                                                         Tables 9 and 10 summarize the normalized vertical dis-
+6.6 Thick and thin curved beams                                      placements at point A for the thick and thin beams, respec-
+                                                                      tively. Regardless of the thickness-to-radius ratio, the SU4
+Thick and thin curved beams fully clamped at the bottom               element exhibits excellent solutions. However, the solution
+are shown in Fig. 22. For the thick beam case, the geometry           accuracies of the other elements except for the Q8 element
+is given by R = 10 and H = 5, and the material properties are         are extremely inadequate, especially those for the thin beam
+Young’s modulus (E) = 1000 and Poisson’s ratio ( 𝜐) = 0. A            case.
+shear force, P = 600, is applied to the free tip.                        The bending directions calculated using the SU4 elements
+    For the thin beam case, two ratios of thickness to radius         for the thin beam case (H/R = 0.03) are also investigated. The
+(H/R = 0.03 and 0.006) are considered. Poisson’s ratio ( 𝜐            bending directions and effective stress (von Mises stress)
+) = 0; when H/R = 0.03, Young’s modulus (E) = 365,010, and            distributions are shown in Fig. 23. Ideally, the bending
+when H/R = 0.006, E = 44,027,109. A vertical load, P = 1.0,           direction should be toward the center of curvature of the
+is applied at the free tip. The curved beam is modeled using          thin beam. The differences between the calculated and ideal
+only four or five elements, as shown in Fig. 22. For both             bending directions are less than 0.4°. In addition, the SU4
+                                                                      elements provide a highly accurate stress distribution.
+
+
+13
+Computational Mechanics (2022) 69:23–44                                                                                                        43
+
+
+6.7 Strap plate problem                                          was also supported by a GPU server support program supervised by
+                                                                  the NIPA (National IT Industry Promotion Agency).
+The strap plate problem is shown in Fig. 24. The strap plate
+                                                                  Open Access This article is licensed under a Creative Commons Attri-
+has three holes, two of which are fixed. A uniformly dis-         bution 4.0 International License, which permits use, sharing, adapta-
+tributed load, q = 10 (force per unit length), in the nega-       tion, distribution and reproduction in any medium or format, as long
+tive y-direction is applied to the right hole of the plate. The   as you give appropriate credit to the original author(s) and the source,
+                                                                  provide a link to the Creative Commons licence, and indicate if changes
+plane stress condition is considered with Poisson’s ratio ( 𝜐
+                                                                  were made. The images or other third party material in this article are
+) = 0.3 and Young’s modulus (E) = 2 × ­1011. The solutions        included in the article's Creative Commons licence, unless indicated
+are obtained using coarse, medium, and fine meshes. The           otherwise in a credit line to the material. If material is not included in
+reference solutions are calculated using the reference mesh       the article's Creative Commons licence and your intended use is not
+                                                                  permitted by statutory regulation or exceeds the permitted use, you will
+of standard nine-node quadrilateral elements with the num-
+                                                                  need to obtain permission directly from the copyright holder. To view a
+ber of element layers N = 50 (109,582 DOFs), as shown in          copy of this licence, visit http://​creat​iveco​mmons.​org/​licen​ses/​by/4.​0/.
+Fig. 24b.
+   The computational efficiency of the SU4 element is inves-
+tigated. Figure 25a shows the relation between the computa-       References
+tion time versus the relative strain energy error in Eq. (44)
+for the strap plate problem. The meshes in Fig. 24c are used.      1. Zienkiewicz O, Taylor R, Too J (1971) Reduced integration
+The SU4 element shows better computational efficiency                 technique in general analysis of plates and shells. Int J Numer
+                                                                      Methods Eng 3:275–290. https://​doi.​org/​10.​1002/​nme.​16200​
+among the tested elements. In other words, the SU4 element
+                                                                      30211
+requires less computation time compared to other elements          2. Pawsey SF, Clough RW (1971) Improved numerical integration of
+when obtaining similar solution accuracy.                             thick shell finite elements. Int J Numer Methods Eng 3:575–586.
+   The convergence curve is shown in Fig. 25b. The pro-               https://​doi.​org/​10.​1002/​nme.​16200​30411
+                                                                   3. Naylor D (1974) Stresses in nearly incompressible materials by
+posed element provides accurate solutions with few DOFs.
+                                                                      finite elements with application to the calculation of excess pore
+Figure 26 displays the effective stress (von Mises stress)            pressures. Int J Numer Methods Eng 8:443–460. https://​doi.​org/​
+distributions obtained using the proposed SU4 element.                10.​1002/​nme.​16200​80302
+                                                                   4. Barlow J (1976) Optimal stress locations in finite element models.
+                                                                      Int J Numer Methods Eng 10:243–251. https://​doi.​org/​10.​1002/​
+                                                                      nme.​16201​00202
+7 Conclusions                                                     5. Wilson E, Taylor R, Doherty W, Ghaboussi J (1973) Incompat-
+                                                                      ible displacement models. Numerical and computer methods in
+In this paper, an SUFE and an iterative solution procedure            structural mechanics. Elsevier, Amsterdam, pp 43–57
+                                                                   6. Taylor RL, Beresford PJ, Wilson EL (1976) A non-conforming
+were proposed. This new concept affords the capability to
+                                                                      element for stress analysis. Int J Numer Methods Eng 10:1211–
+improve the accuracy of FE solutions without mesh refine-             1219. https://​doi.​org/​10.​1002/​nme.​16201​00602
+ment. The assumed modal strain was employed based on               7. Pian TH, Sumihara K (1984) Rational approach for assumed stress
+the mode-based FE formulation, leading to the SUFE. To                finite elements. Int J Numer Methods Eng 20:1685–1695. https://​
+                                                                      doi.​org/​10.​1002/​nme.​16202​00911
+calculate the element stiffness matrix for a certain element
+                                                                   8. Macneal RH (1982) Derivation of element stiffness matrices by
+deformation, the search for the optimal bending direc-                assumed strain distributions. Nucl Eng Des 70:3–12. https://​doi.​
+tions is required. To reduce the search time, deep learning           org/​10.​1016/​0029-​5493(82)​90262-x
+is employed. The performance of SUFE was investigated              9. Simo J-C, Armero F (1992) Geometrically non-linear enhanced
+                                                                      strain mixed methods and the method of incompatible modes. Int J
+through various numerical examples. The accuracy and
+                                                                      Numer Methods Eng 33:1413–1449. https://d​ oi.o​ rg/1​ 0.1​ 002/n​ me.​
+computational efficiency of the proposed SU4 element were             16203​30705
+compared with those of other existing four-node elements.         10. Bathe KJ (2014) Finite element procedures, second edition, Klaus-
+The SUFE produced highly accurate solutions with few iter-            Jürgen Bathe, Watertown, MA
+                                                                  11. Roylance D (2001) Transformation of stresses and strains. Lec-
+ations, especially when the meshes are coarse and distorted.
+                                                                      ture Notes for Mechanics of Materials, Massachusetts Institute of
+   This study only examined the four-node finite element.             Technology, Cambridge
+However, the proposed concept can be extended to various          12. Andelfinger U, Ramm E (1993) EAS-elements for two-dimen-
+types of finite elements, including solid, plate, and shell           sional, three-dimensional, plate and shell structures and their
+                                                                      equivalence to HR-elements. Int J Numer Methods Eng 36:1311–
+elements [31–36]. The conduct of research on such ele-
+                                                                      1337. https://​doi.​org/​10.​1002/​nme.​16203​60805
+ments in the future will certainly be advantageous.               13. Piltner R, Taylor R (1995) A quadrilateral mixed finite element
+                                                                      with two enhanced strain modes. Int J Numer Methods Eng
+Acknowledgements This work was supported by the National              38:1783–1808. https://​doi.​org/​10.​1002/​nme.​16203​81102
+Research Foundation of Korea (NRF) grant funded by the Korean
+government (MSIT) (No. NRF-2018R1A2B3005328). This research
+
+
+
+
+                                                                                                                                    13
+44                                                                                                          Computational Mechanics (2022) 69:23–44
+
+14. Rajendran S, Zhang B (2007) A “FE-meshfree” QUAD4 element                      MacNeal’s theorem. Int J Numer Methods Eng 103:469–500.
+    based on partition of unity. Comput Methods Appl Mech Eng                      https://​doi.​org/​10.​1002/​nme.​4899
+    197:128–147. https://​doi.​org/​10.​1016/j.​cma.​2007.​07.​010           28.   Cook RD et al (2001) Concepts and applications of finite element
+15. Xu J, Rajendran S (2011) A partition-of-unity based ‘FE-                       analysis, 4th edn. John wiley & sons, New York
+    Meshfree’QUAD4 element with radial-polynomial basis functions            29.   Macneal RH, Harder RL (1985) A proposed standard set of prob-
+    for static analyses. Comput Methods Appl Mech Eng 200:3309–                    lems to test finite element accuracy. Finite Elem Anal Des 1:3–20.
+    3323. https://​doi.​org/​10.​1016/j.​cma.​2011.​08.​005                        https://​doi.​org/​10.​1016/​0168-​874X(85)​90003-4
+16. Wu C-C, Huang M-G, Pian TH (1987) Consistency condition and              30.   Sze K (2000) On immunizing five-beta hybrid-stress element
+    convergence criteria of incompatible elements: general formula-                models from ‘trapezoidal locking’ in practical analyses. Int J
+    tion of incompatible functions and its application. Comput Struct              Numer Methods Eng 47:907–920. https://​doi.​org/1​ 0.​1002/​(sici)​
+    27:639–644. https://​doi.​org/​10.​1016/​0045-​7949(87)​90080-0                1097-​0207(20000​210)​47:​4<​907::​aid-​nme80​8>3.​0.​co;2-a
+17. Jun H, Yoon K, Lee PS, Bathe KJ (2018) The MITC3+ shell                  31.   Ko Y, Lee PS, Bathe KJ (2017) A new 4-node MITC element for
+    element enriched in membrane displacements by interpolation                    analysis of two-dimensional solids and its formulation in a shell
+    covers. Comput Methods Appl Mech Eng 337:458–480. https://​                    element. Comput Struct 192:34–49. https://​doi.​org/​10.​1016/j.​
+    doi.​org/​10.​1016/j.​cma.​2018.​04.​007                                       comps​truc.​2017.​07.​003
+18. Yu Y, Hur T, Jung J, Jang IG (2019) Deep learning for deter-             32.   Jun H, Mukai P, Kim S (2018) Benchmark tests of MITC trian-
+    mining a near-optimal topological design without any iteration.                gular shell elements. Struct Eng Mech 68:17–38. https://​doi.​org/​
+    Struct Multidiscipl Optim 59:787–799. https://​doi.​org/​10.​1007/​            10.​12989/​sem.​2018.​68.1.​017
+    s00158-​018-​2101-5                                                      33.   Lee C, Lee PS (2018) A new strain smoothing method for triangu-
+19. Baiges J, Codina R, Castañar I, Castillo E (2020) A finite element             lar and tetrahedral finite elements. Comput Methods Appl Mech
+    reduced-order model based on adaptive mesh refinement and arti-                Eng 341:939–955. https://​doi.​org/​10.​1016/j.​cma.​2018.​07.​022
+    ficial neural networks. Int J Numer Methods Eng 121:588–601.             34.   Lee C, Lee PS (2019) The strain-smoothed MITC3+ shell finite
+    https://​doi.​org/​10.​1002/​nme.​6235                                         element. Comput Struct 223:106096. https://​doi.​org/​10.​1016/j.​
+20. Oishi A, Yagawa G (2020) Finite elements using neural networks                 comps​truc.​2019.​07.​005
+    and a posteriori error. Arch Comput Methods Eng. https://d​ oi.o​ rg/​   35.   Kim S, Lee PS (2018) A new enriched 4-node 2D solid finite
+    10.​1007/​s11831-​020-​09507-0                                                 element free from the linear dependence problem. Comput Struct
+21. Jung J, Yoon K, Lee PS (2020) Deep learned finite elements.                    202:25–43. https://​doi.​org/​10.​1016/j.​comps​truc.​2018.​03.​001
+    Comput Methods Appl Mech Eng 372:113401. https://​doi.​org/​             36.   Ko Y, Lee PS (2017) A 6-node triangular solid-shell element
+    10.​1016/j.​cma.​2020.​113401                                                  for linear and nonlinear analysis. Int J Numer Methods Eng
+22. Gao F, Han L (2012) Implementing the Nelder-Mead simplex                       111:1203–1230. https://​doi.​org/​10.​1002/​nme.​5498
+    algorithm with adaptive parameters. Comput Optim Appl 51:259–            37.   Piltner R, Taylor R (1999) A systematic construction of B-bar
+    277. https://​doi.​org/​10.​1007/​s10589-​010-​9329-3                          functions for linear and non-linear mixed-enhanced finite ele-
+23. Abadi M, Barham P, Chen J, Chen Z, Davis A, Dean J, Devin M,                   ments for plane elasticity problems. Int J Numer Methods Eng
+    Ghemawat S, Irving G, Isard M et al (2016) TensorFlow: a system                44:615–639. https://​doi.​org/​10.​1002/​(sici)​1097-​0207(19990​220)​
+    for large-scale machine learning. In: 12th USENIX Symposium                    44:​5<​615::​aid-​nme51​8>3.​0.​co;2-u
+    on Operating Systems Design and Implementation (OSDI 16),                38.   Cen S, Chen X-M, Fu X-R (2007) Quadrilateral membrane ele-
+    265–283                                                                        ment family formulated by the quadrilateral area coordinate
+24. Kingma DP, Ba J (2017) Adam: a method for stochastic opti-                     method. Comput Methods Appl Mech Eng 196:4337–4353.
+    mization, ArXiv:1412.6980 [Cs]. http://arxiv.org/abs/1412.6980                 https://​doi.​org/​10.​1016/j.​cma.​2007.​05.​004
+    Accessed 13 Nov 2020                                                     39.   Long Y-Q, Cen S, Long Z-F (2009) Advanced finite element
+25. Glorot X, Bengio Y (2010) Understanding the difficulty of train-               method in structural engineering. Springer-Verlag, Berlin
+    ing deep feedforward neural networks. In: Proceedings of the                   Heidelberg
+    thirteenth international conference on artificial intelligence and
+    statistics, 249–256                                                      Publisher's Note Springer Nature remains neutral with regard to
+26. Van Der Walt S, Colbert SC, Varoquaux G (2011) The NumPy                 jurisdictional claims in published maps and institutional affiliations.
+    array: a structure for efficient numerical computation. Comput Sci
+    Eng 13:22–30. https://​doi.​org/​10.​1109/​MCSE.​2011.​37
+27. Cen S, Zhou PL, Li CF, Wu CJ (2015) An unsymmetric 4-node,
+    8-DOF plane membrane element perfectly breaking through
+
+
+
+
+13
+

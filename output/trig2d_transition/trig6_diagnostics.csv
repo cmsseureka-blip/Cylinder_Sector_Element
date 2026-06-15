@@ -1,0 +1,2 @@
+case,partition_error,nodal_error,area_error,min_detJ,translation_energy,rotation_energy,patch_error,symmetry_error
+trig6,2.220446049250313e-16,0.0,0.0,0.4111206258710838,4.823536941713312e-17,2.3058078047459216e-17,4.3881023909118765e-16,6.931998831265872e-17

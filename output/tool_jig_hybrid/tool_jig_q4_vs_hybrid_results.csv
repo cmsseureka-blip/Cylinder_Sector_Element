@@ -1,0 +1,3 @@
+mesh,nodes,dofs,q4_elements,transition_elements,hole_boundary_error,hole_area_error,right_reaction,max_vm_over_nominal,max_hole_vm_over_nominal
+all_q4,47,94,32,0,0.0418662571187923,0.0996836838428938,111333941.708802,1.676425125490183,1.676425125490183
+hybrid,47,94,24,4,0.0,0.0,110149177.2116795,1.7444061175237247,1.8342459203377153

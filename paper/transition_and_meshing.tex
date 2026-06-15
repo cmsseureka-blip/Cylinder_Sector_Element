@@ -1,0 +1,204 @@
+\section{Transition and Local Meshing Extensions}
+\label{sec:transition_and_meshing}
+
+The preceding section defines the basic six-node trigonometric annular-sector element. This section records local transition and meshing extensions used to connect circular-boundary cells to standard quadrilateral regions. Three transition-cell topologies are considered first: a four-node collapsed curved cell, a five-node trig-to-linear cell, and a six-node split transition cell. They share the same three-node trigonometric curved edge but differ in how the opposite side is connected to the surrounding Q4 mesh. A uniform-background cut-cell strategy is then introduced for rounded-slot meshes where a swept transition collar would make the surrounding Q4 cells nonuniform.
+
+\subsection{Four-, Five-, and Six-Node Transition Cells}
+\label{sec:transition_cell_family}
+
+Let $\xi$ be a local transition coordinate, with $\xi=0$ on the curved trigonometric edge and $\xi=1$ on the side connected to the surrounding mesh. The angular coordinate is $0\leq s\leq1$, and the curved side always uses the same three trigonometric edge functions $\Psi_b(s)$, $b=1,2,3$, defined in Section~\ref{sec:element_formulation}. Thus all transition cells in this section contain the exact circular edge representation
+\begin{equation}
+  h_b(\xi,s)=(1-\xi)\Psi_b(s),
+  \qquad b=1,2,3,
+  \label{eq:transition_common_curved_edge}
+\end{equation}
+on the side $\xi=0$. The difference between the four-, five-, and six-node cells is the interpolation used on the opposite side.
+
+\subsubsection*{Four-node collapsed curved cell}
+
+The smallest option is a four-node collapsed cell. It uses the three-node trigonometric edge and a single opposite corner node:
+\begin{equation}
+  h_b^{T4}(\xi,s)=(1-\xi)\Psi_b(s),
+  \qquad b=1,2,3,
+  \qquad
+  h_4^{T4}(\xi,s)=\xi .
+  \label{eq:transition4_shape_functions}
+\end{equation}
+The partition of unity is immediate,
+\begin{equation}
+  \sum_{i=1}^{4}h_i^{T4}
+  =
+  (1-\xi)\sum_{b=1}^{3}\Psi_b(s)+\xi
+  =
+  1 .
+  \label{eq:transition4_partition}
+\end{equation}
+This cell is useful as a compact corner or no-sweep boundary cell when a circular arc is connected to one outer corner. It should be treated as the lowest-order local option. Since the entire opposite side collapses to one node, it is not the preferred general coupling element for a regular Q4 region.
+
+\subsubsection*{Five-node trig-to-linear transition cell}
+
+The five-node transition cell connects the same three-node trigonometric edge to a two-node straight edge:
+\begin{equation}
+  h_b^{T5}(\xi,s)=(1-\xi)\Psi_b(s),
+  \qquad b=1,2,3,
+  \label{eq:transition5_curved_side}
+\end{equation}
+\begin{equation}
+  h_4^{T5}(\xi,s)=\xi(1-s),
+  \qquad
+  h_5^{T5}(\xi,s)=\xi s .
+  \label{eq:transition5_linear_side}
+\end{equation}
+Therefore
+\begin{equation}
+  \sum_{i=1}^{5}h_i^{T5}
+  =
+  (1-\xi)\sum_{b=1}^{3}\Psi_b(s)+\xi[(1-s)+s]
+  =
+  1 .
+  \label{eq:transition5_partition}
+\end{equation}
+This topology is the direct transition between a trigonometric three-node curved edge and a single standard two-node Q4 edge. It is simpler than the six-node split form, but it does not provide a middle node on the Q4-compatible side. Consequently, it is best used when the neighboring mesh has one matching straight edge, or as a diagnostic comparison for node-count reduction.
+
+\subsubsection*{Six-node split transition cell}
+\label{sec:transition6_formulation}
+
+The six-node split transition cell is the default coupling option in this paper. It keeps the three-node trigonometric curved edge and uses a three-node split-linear side at $\xi=1$. The split-linear side has nodes at $s=0$, $s=1/2$, and $s=1$, so it can be connected to two standard Q4 edges sharing the middle node. In the physical mesh shown below, segments 4--5 and 5--6 are straight Q4 edges meeting at node 5; for the quarter-sector illustration these two segments are perpendicular.
+
+The interpolation is continuous in displacement. The word ``split'' only means that the derivative of the side basis may change at $s=1/2$, as in a two-subcell macro-element. Thus no displacement jump is introduced; the stiffness integral is simply evaluated separately on the two smooth subintervals.
+
+Let $\Lambda_b(s)$ be the continuous piecewise-linear basis on the Q4-compatible side:
+\begin{align}
+  \Lambda_1(s)
+  &=
+  \begin{cases}
+    1-2s, & 0\leq s\leq \frac{1}{2},\\
+    0, & \frac{1}{2}<s\leq1,
+  \end{cases}
+  \nonumber\\
+  \Lambda_2(s)
+  &=
+  \begin{cases}
+    2s, & 0\leq s\leq \frac{1}{2},\\
+    2(1-s), & \frac{1}{2}<s\leq1,
+  \end{cases}
+  \label{eq:transition6_split_linear_basis}\\
+  \Lambda_3(s)
+  &=
+  \begin{cases}
+    0, & 0\leq s<\frac{1}{2},\\
+    2s-1, & \frac{1}{2}\leq s\leq1 .
+  \end{cases}
+  \nonumber
+\end{align}
+
+The three functions on the trigonometric side are
+\begin{equation}
+  h_b^{T6}(\xi,s)=(1-\xi)\Psi_b(s),
+  \qquad b=1,2,3,
+  \label{eq:transition6_trig_side}
+\end{equation}
+and the three functions on the split-linear side are
+\begin{equation}
+  h_{b+3}^{T6}(\xi,s)=\xi\Lambda_b(s),
+  \qquad b=1,2,3.
+  \label{eq:transition6_linear_side}
+\end{equation}
+The partition of unity follows directly:
+\begin{equation}
+  \sum_{i=1}^{6}h_i^{T6}
+  =
+  (1-\xi)\sum_{b=1}^{3}\Psi_b(s)
+  +
+  \xi\sum_{b=1}^{3}\Lambda_b(s)
+  =
+  1 .
+  \label{eq:transition6_partition}
+\end{equation}
+Because the split-linear basis is $C^0$ but only piecewise smooth at $s=1/2$, stiffness integration is performed separately over the two subintervals,
+\begin{equation}
+  0\leq s\leq \frac{1}{2},
+  \qquad
+  \frac{1}{2}\leq s\leq 1 .
+  \label{eq:transition6_split_integration}
+\end{equation}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.92\textwidth]{../output/transition_element/transition_node_user.png}
+  \caption{Six-node split transition concept shown in the physical structural mesh and in the reference layout. The curved trigonometric side is mapped to a three-node edge, while the Q4-compatible side is locally split so that two straight Q4 edges can share the middle transition node. The displacement interpolation is continuous; only the side tangent is split at the shared transition node.}
+  \label{fig:transition_element_geometry}
+\end{figure}
+
+The transition element is used isoparametrically:
+\begin{equation}
+  \mathbf{x}(\xi,s)=\sum_{i=1}^{6}h_i^{T6}(\xi,s)\mathbf{x}_i,
+  \qquad
+  \mathbf{u}(\xi,s)=\sum_{i=1}^{6}h_i^{T6}(\xi,s)\mathbf{u}_i .
+  \label{eq:transition6_isoparametric}
+\end{equation}
+Therefore a Cartesian affine displacement field is exactly represented inside the transition element by the same argument used in Eq.~\eqref{eq:affine_reproduction_proof_2d}. The transition element should be viewed as a $C^0$ compatibility layer between a trigonometric sector edge and a locally split Q4 mesh, not as a replacement for a general quadrilateral element.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Local transition-cell topologies sharing the same trigonometric curved edge.}
+  \label{tab:transition_topology_summary}
+  \begin{tabular}{llll}
+    \toprule
+    Cell & Curved side & Opposite side & Intended use \\
+    \midrule
+    T4 & 3-node trig edge & collapsed node & compact corner/no-sweep cell \\
+    T5 & 3-node trig edge & 2-node linear edge & direct trig-to-one-Q4-edge transition \\
+    T6 & 3-node trig edge & 3-node split-linear edge & default coupling to two Q4 edges \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\subsection{Uniform-Background Cut-Cell Meshing Extension}
+\label{sec:cut_cell_extension}
+
+The transition cells above are useful when a local collar of sector-type elements can be placed around a circular feature. For rounded slots, however, a swept collar may force the neighboring Q4 cells to become nonuniform. A complementary mesh-level extension is therefore considered: the background mesh is kept as a uniform Cartesian Q4 grid, and only cells intersected by a circular boundary are replaced by local cut cells.
+
+Let $\Omega$ be the physical plate domain and let $\Omega_q$ be one background Q4 cell. If $\Omega_q\subset\Omega$, the cell is retained as an ordinary Q4 element. If the circular boundary cuts the cell, the retained material part is
+\begin{equation}
+  \Omega_c=\Omega_q\cap\Omega .
+  \label{eq:cut_cell_domain}
+\end{equation}
+In the present implementation, $\Omega_c$ is represented by a polygonal cut cell with $n_c=4$, $5$, or $6$ boundary nodes, denoted C4, C5, and C6, respectively. The nodes lie on the unchanged Q4 grid edges and on the local circular boundary intersections. Thus the ordinary Q4 cells away from the slot remain exactly square, while geometric modification is confined to the boundary layer.
+
+The cut-cell stiffness is evaluated as a condensed subtriangulation. A temporary centroid node $g$ is introduced inside $\Omega_c$, and the polygon is divided into constant-strain triangles
+\begin{equation}
+  T_m=[i,\,i+1,\,g],
+  \qquad
+  i=1,\ldots,n_c ,
+  \label{eq:cut_cell_subtriangles}
+\end{equation}
+with cyclic indexing. The uncondensed stiffness of the polygon is assembled from the triangular contributions,
+\begin{equation}
+  \mathbf{K}^{\ast}_c
+  =
+  \sum_{m=1}^{n_c}
+  \int_{T_m}
+  \mathbf{B}_m^T\mathbf{C}\mathbf{B}_m\,t\,dA ,
+  \label{eq:cut_cell_uncondensed_stiffness}
+\end{equation}
+where $\mathbf{C}$ is the plane-stress material law matrix and $t$ is the thickness. Splitting the degrees of freedom into the external polygon nodes $a$ and the temporary centroid node $g$ gives
+\begin{equation}
+  \mathbf{K}^{\ast}_c
+  =
+  \begin{bmatrix}
+    \mathbf{K}_{aa} & \mathbf{K}_{ag}\\
+    \mathbf{K}_{ga} & \mathbf{K}_{gg}
+  \end{bmatrix}.
+  \label{eq:cut_cell_partitioned_stiffness}
+\end{equation}
+The centroid unknowns are statically condensed,
+\begin{equation}
+  \mathbf{K}_c
+  =
+  \mathbf{K}_{aa}
+  -
+  \mathbf{K}_{ag}\mathbf{K}_{gg}^{-1}\mathbf{K}_{ga}.
+  \label{eq:cut_cell_condensed_stiffness}
+\end{equation}
+This cut-cell construction is included to study practical meshing compatibility with uniform Q4 backgrounds. It is not presented as a new optimal polygonal finite element. In particular, exact curved-boundary quadrature, small-cut-cell stabilization, and systematic merge rules for very small C4 cells are left as implementation refinements.

@@ -1,0 +1,3 @@
+mesh,curved_elements,q4_like_elements,hole_boundary_error,hole_area_error
+all_Q4_chordal,0,80,0.045672280493227954,0.09968368384289399
+hybrid_local_trig,8,64,0.0,0.0

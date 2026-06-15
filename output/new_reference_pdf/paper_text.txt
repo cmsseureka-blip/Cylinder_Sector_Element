@@ -1,0 +1,881 @@
+                                                                   Computers and Structures 321 (2026) 108014
+
+
+                                                                     Contents lists available at ScienceDirect
+
+
+                                                                 Computers and Structures
+                                                         journal homepage: www.elsevier.com/locate/compstruc
+
+
+
+
+Towards improving the self-updated four-node finite element
+Seunghwan Park a, Jaeho Jung b, Phill-Seung Lee a,*
+a
+    Department of Mechanical Engineering, Korea Advanced Institute of Science and Technology, 291 Daehak-ro, Yuseong-gu, Daejeon 34141, Republic of Korea
+b
+    School of Mechanical Engineering, Chungbuk National University, 1 Chungdae-ro, Seowon-Gu, Chungbuk 28644, Republic of Korea
+
+
+
+
+A R T I C L E I N F O                                       A B S T R A C T
+
+Keywords:                                                   Recently, the self-updated finite element proposed by Jung et al. (2022) was developed to improve the solution
+Self-updated element                                        accuracy of the four-node solid finite element using an iterative solution procedure. The stiffness matrices of the
+Finite element method                                       self-updated finite element are iteratively updated using optimal bending modes through the iterative procedure
+Four-node solid element
+                                                            to minimize shear locking. Excellent performance of the self-updated finite element was shown in various nu­
+Bending modes
+Load decomposition
+                                                            merical examples, even with coarse and highly distorted meshes. However, a critical issue was subsequently
+                                                            observed: the numerical accuracy deteriorated under some combined loading conditions, which originated from
+                                                            the iterative solution procedure. To overcome this issue, a new iterative solution procedure is proposed using a
+                                                            load decomposition strategy, in which the external load is decomposed into bending-induced and the remaining
+                                                            parts. The new self-updated finite element passes the patch and zero-energy mode tests. The improved perfor­
+                                                            mance of the new self-updated finite element is demonstrated through several numerical examples.
+
+
+
+
+1. Introduction                                                                                 using an iterative solution procedure [36]. SUFE updates stiffness
+                                                                                                matrices using optimal bending modes to reduce shear locking and
+    The finite element method (FEM) emerged in the 1950 s and has been                          achieves high accuracy with few iterations, even on coarse and highly
+successfully used in various engineering fields, such as marine, auto­                          distorted meshes. While the need for iteration is a drawback, SUFE offers
+motive, aerospace, and bioengineering industries [1–5]. One of the key                          the advantage of delivering refined-mesh-level accuracy more efficiently
+advantages of FEM is its ability to represent complex geometries and                            on coarse meshes. However, under certain loads that induce bending
+boundary conditions easily by discretizing the given engineering prob­                          and constant strain modes (referred to as combined loads), the numer­
+lems using various solid and structural elements [6,7].                                         ical accuracy degrades due to the iterative procedure. To address this, a
+    A major obstacle of solid finite elements in the history of FEM has                         new iterative solution method is required.
+been to alleviate locking, which refers to the deterioration of the solu­                           In this study, we propose a new solution procedure using a load
+tion accuracy under certain conditions. Alleviating the locking has been                        decomposition strategy. In the new procedure, the external load is
+a challenge, leading to the development of various methods, such as                             divided into the part that induces bending deformation and the part that
+reduced integration [8–11], incompatible mode [12,13], assumed strain                           does not. First, the deformation is calculated through an initial analysis;
+[14–19], and enhanced strain formulations [20–22]. In addition, to                              then, the decomposed loads reflecting the deformation are obtained to
+improve the accuracy of FE solutions, approaches such as the enriched                           properly utilize the stiffness matrices corresponding to the loads. For the
+FEM [23,24], smoothed FEM [25,26], and unsymmetric FEM [27–30]                                  load related to constant strain modes, the deformation is calculated
+have been studied.                                                                              using the standard four-node finite element [1]. For the load related to
+    These methods still require improvement when the element meshes                             bending modes, the deformation is calculated through the iterative
+become distorted, particularly in lower-order elements [31–35]. How­                            procedure of SUFE. Thereafter, we obtain the improved total FE solu­
+ever, low-order elements are widely preferred due to their simple                               tions by superimposing the deformation solutions in the linear analysis.
+modeling ability and computational efficiency, and research to improve                          The proposed method passes the patch and zero-energy mode tests. It
+the performance of lower-order elements is essential.                                           provides very accurate FE solutions in various numerical examples.
+    A new element, the self-updated finite element (SUFE), was recently                             This paper is organized as follows. Section 2 briefly reviews the
+developed to improve the accuracy of four-node solid finite elements                            formulation of the standard four-node finite element. Section 3 describes
+
+
+    * Corresponding author.
+      E-mail address: phillseung@kaist.edu (P.-S. Lee).
+
+https://doi.org/10.1016/j.compstruc.2025.108014
+Received 15 May 2025; Accepted 26 October 2025
+Available online 29 November 2025
+0045-7949/© 2025 Elsevier Ltd. All rights are reserved, including those for text and data mining, AI training, and similar technologies.
+S. Park et al.                                                                                                              Computers and Structures 321 (2026) 108014
+
+
+
+
+                        Fig. 1. Four-node finite element in (a) the global Cartesian coordinate system and (b) the natural coordinate system.
+
+
+the mode-based finite element formulation of SUFE used to construct the                      ∫
+                                                                                                   T
+stiffness matrix in the proposed method. Then, we present a new itera­                Km =        Bm CBm dVm ,                                                    (6)
+tive solution procedure of SUFE using the load decomposition strategy in                     Vm
+
+Section 4. Section 5 presents the basic test results and the performance of
+                                                                                      where Vm is the volume of the element m, and C is the material law
+the new SUFE in several numerical examples. Finally, Section 6 sum­
+                                                                                      matrix.
+marizes the conclusions.
+                                                                                        The equilibrium equation of the entire FE model is calculated by
+
+2. Isoparametric finite element formulation                                           KU = R with K = ANm=1 Km ,                                                  (7)
+
+   In this section, we briefly review the formulation of the standard                 where K, U, and R indicate the stiffness matrix, nodal displacement
+four-node finite element [1,36].                                                      vector, and load vector for the entire FE model, respectively, ANm=1 is the
+   The geometry of the four-node finite element is interpolated by                    assembly operator, and N is the number of finite elements used in the FE
+    ∑4                                                     T                          model.
+x=     i=1
+           hi (r, s)xi with x = [ x y ]T and xi = [ xi yi ] ,      (1)
+                                                                                      3. Self-updated four-node finite element formulation
+where xi is the position vector of node i in the global Cartesian coordi­
+nate system defined by ix and iy , as shown in Fig. 1(a), hi (r, s) is the two-           In this section, we derive the mode-based finite element formulation
+dimensional interpolation function of the standard isoparametric pro­                 of SUFE [36] to construct the stiffness matrix used in the new SUFE.
+cedure corresponding to node i, and r and s are the natural coordinates in                SUFE has two nodal degrees of freedom (DOFs) at each node for a
+Fig. 1(b).                                                                            four-node element, leading to a total of eight nodal DOFs, corresponding
+   The corresponding displacement is interpolated by                                  to eight kinematic modes. The eight kinematic modes consist of three
+[ ] ∑ 4           [ ]                                                                 rigid-body modes, three constant strain modes, and two bending modes,
+ u                 u
+   =     hi (r, s) i ,                                                      (2)       as shown in Fig. 2.
+ v                 vi
+     i=1                                                                                  The eight kinematic modes can be divided into three parts, as fol­
+                                                                                      lows:
+where u and v are the displacements in the global Cartesian coordinate
+system, respectively, and ui and vi are the corresponding nodal dis­
+                                                                                       • Three rigid body modes: two translational (φ1 and φ2 ) and one
+placements for node i, respectively.
+                                                                                         rotational (φ3 ) modes
+    The derivatives of displacements with respect to the global co­
+                                                                                       • Three constant strain modes: two stretching modes (φ4 and φ5 ) and
+ordinates are described using the Jacobian matrix, J:
+                                                                                         one shearing (φ6 ) mode
+⎡ ⎤                     ⎡ ⎤
+  ∂u        ⎡ ⎤
+              ∂u          ∂v          ⎡ ⎤
+                                        ∂v
+                                                      ⎡
+                                                        ∂x ∂y
+                                                              ⎤                        • Two bending modes (φ7 and φ8 )
+⎢ ∂x ⎥
+                        ⎢ ∂x ⎥
+            ⎢ ∂r ⎥      ⎢    ⎥        ⎢ ∂r ⎥          ⎢ ∂r ∂r ⎥
+⎢ ⎥
+⎢ ⎥ = J− 1 ⎢⎣ ∂u ⎦ and ⎢
+                 ⎥           ⎥ = J− 1 ⎢
+                                      ⎣ ∂v ⎦ with J = ⎣ ∂x ∂y ⎦.
+                                           ⎥          ⎢       ⎥    (3)                    First, the three rigid body modes corresponding to the nodal
+⎣ ∂u ⎦                  ⎣ ∂v ⎦
+  ∂y                      ∂y                                                          displacement vector in Eq. (5) can be derived as follows:
+              ∂s                        ∂s              ∂s ∂s
+                                                                                                       ⎡                                        ⎤T
+   The strain–displacement matrix Bm for an element m is obtained                                          1    1     1     1    0 0 0 0
+                                                                                      [ φ1 φ2 φ3 ] =   ⎣   0    0     0     0    1 1 1 1⎦ ,        (8)
+using the derivatives in Eq. (3), as following equations:
+                                                                                                         − y1 − y2 − y3 − y4 x1 x2 x3 x4
+                   [        T         ]
+ε = Bm (r, s)u = εxx εyy γxy with γxy = 2εxy ,                              (4)
+                                                                                      where xi and yi are the positions of node i in the global Cartesian co­
+                                                  T                                   ordinate system.
+u = [ u1     u2   u3   u4   v1   v2       v3   v4 ] ,                       (5)
+                                                                                          The three constant strain modes can be computed as
+where ε is the strain vector, and u is the nodal displacement vector of the                            ⎡
+                                                                                                         x1 x2 x3 x4 0 0 0 0
+                                                                                                                                          ⎤T
+element m.                                                                            [ φ4 φ5 φ6 ] = ⎣ 0 0 0 0 y1 y2 y3 y4 ⎦ .                            (9)
+   Then, the stiffness matrix of the element m is calculated as                                          y1 y2 y3 y4 0 0 0 0
+
+                                                                                         The two bending modes can be arbitrarily chosen depending on
+
+
+
+
+                                                                                  2
+S. Park et al.                                                                                                           Computers and Structures 321 (2026) 108014
+
+
+
+
+   Fig. 2. Eight kinematic mode shapes of a four-node finite element: (a) three rigid body modes, (b) three constant strain modes, and (c) two bending modes.
+
+
+
+
+                                                                               3
+S. Park et al.                                                                                                                Computers and Structures 321 (2026) 108014
+
+
+
+
+          Fig. 3. Local Cartesian coordinate system and assumed bending modes: (a) Angle αm for the bending direction and (b) Assumed bending modes.
+
+
+
+
+          Fig. 4. Iterative solution procedure of the original SUFE [36].                           Fig. 5. Iterative solution procedure of the new SUFE.
+
+
+                                                                                          Fig. 3(a). The angle αm between base vectors iʹx and ix for element m
+various bending directions, which are determined with respect to the
+                                                                                          determines the bending directions.
+local Cartesian coordinate system, xʹ and yʹ [36]. The local Cartesian
+                                                                                             The two bending modes in the local Cartesian coordinate system in
+coordinate system is defined by two base vectors iʹx and iʹy , as shown in                the Fig. 3 are described as
+
+
+
+            ⎡                                                2         2        2
+                                                                                           ⎤
+                                                                                          2 T
+                                                       (x1ʹ ) + υ(y1ʹ )    (xʹ ) + υ(y4ʹ )
+          ⎢        x1ʹ y1ʹ    …        x4ʹ y4ʹ     −                     …− 4              ⎥
+          ⎢                                                     2                  2       ⎥
+[φ7 φ8 ]= ⎢                                                                                ⎥                                                                      (10)
+          ⎣ υ(xʹ )2 +(yʹ )2    υ(x4ʹ )2 +(y4ʹ )2                                           ⎦
+            −  1       1
+                            …−                              x1ʹ y1ʹ      …     x4ʹ y4ʹ
+                   2                   2
+
+
+
+
+                                                                                      4
+S. Park et al.                                                                                                                                       Computers and Structures 321 (2026) 108014
+
+
+
+
+                                                             Fig. 6. Definition of bending angles αrm (between ix and irx ) and αsm (ix and isx ).
+
+
+Table 1
+                                                                                                           in which eAS       AS
+                                                                                                                      7 and e8 are the strain mode vectors for bending and T is the
+Finite elements used for comparison; US refers to an unsymmetric element, of­
+                                                                                                           strain transformation matrix [37].
+fering high accuracy and requiring careful handling in a general FEM solver.
+                                                                                                               The strain–displacement relationship of SUFE is obtained as
+  Elements            Description                                                       References
+                                                                                                                 AS
+  Q4                  Standard four-node quadrilateral element                          [1]                  ̂ Φ− 1 u = Bm u
+                                                                                                           ε=B m                                                                         (16)
+  QM6                 Incompatible modes element                                        [13]
+  SUFE                Self-updated finite element                                       [36]               and the stiffness matrix is constructed as follows:
+  P-S                 Four-node stress-hybrid element                                   [20]                     ∫
+  SPS                 Four-node hybrid stress element with adjustable                   [50]
+                      parameter
+                                                                                                           Km =     BTm CBm dVm .                                                        (17)
+                                                                                                                  Vm
+  B-QE4               Four-node assumed strain element (B-bar)                          [51]
+  QACM4               Four-node incompatible element using QACM-I                       [52]                  Note that the strain–displacement matrix and the stiffness matrix
+  NQ10                Four-node incompatible hybrid stress element                      [35]
+                                                                                                           vary depending on αm [36].
+  GC-Q6               Four-node generalized conforming element                          [53]
+  PEAS7               Four-node assumed strain element                                  [31]
+                                                                                                              The stiffness matrix of the entire FE model is constructed using the
+  US-TQ4              Four-node unsymmetric element                                     [27]               direct stiffness method,
+  US-UQ6              Four-node incompatible and unsymmetric element                    [29]
+                                                                                                           K = ANm=1 Km .                                                                (18)
+
+                                                                                                           4. New iterative solution procedure
+
+       [         ]       [                      ][      ]                                                      In this section, the iterative solution procedures of the original and
+           xʹi                cosαm     sinαm        xi
+with                 =                                   ,                                                 new SUFEs [36] are described.
+           yʹi               − sinαm    cosαm        yi
+                                                                                                               As shown in Fig. 4, the original SUFE adopted an iterative solution
+                                                                                                           procedure to update the stiffness matrices for optimal bending modes to
+where υ is Poisson’s ratio.                                                                                minimize shear locking. In the iterative solution procedure, there exists
+   The nodal displacement can be represented by a combination of the                                       a preliminary stage to determine whether the iterative stage is needed
+eight kinematic modes in Eqs. (8), (9) and (10), as follows:                                               based on the presence or absence of bending modes in the FE solution.
+u = Φq with Φ = [ φ1                    φ2      …    φ7       φ8 ] and                                     When the FE solution includes bending modes, the iterative stage pro­
+                                          T
+                                                                                               (11)        ceeds, showing excellent performance in various numerical examples.
+q = [ q1         q2        … q7        q8 ] ,
+                                                                                                               In cases where the FE solution does not include bending modes, the
+                                                                                                           iterative stage can be unnecessary. The determination process is con­
+in which Φ denotes the kinematic mode matrix, and q indicates the
+                                                                                                           ducted as follows. In the preliminary stage of the original SUFE, the
+generalized coordinate vector. In Eq. (11), qi represents variables that
+                                                                                                           equilibrium equation in Eq. (7) calculated using the standard displace­
+express the degree to which kinematic mode i is involved in the nodal
+                                                                                                           ment based four-node finite elements is solved to find the initial
+displacement.
+   By substituting Eq. (11) into Eq. (4), the strain vector ε is described as                              displacement, U, and the corresponding strain energy,
+
+                                                                                                           E = 0.5⋅RT U.                                                                 (19)
+ε = Bm u = Bm Φq = B
+                   ̂ m q with B
+                              ̂ m = [ e1 e2 … e7 e8 ],                                         (12)
+                                                                                                              The strain energy is then obtained using the stiffness matrix in Eq.
+in which B̂ represents the strain matrix containing strain mode vectors,                                   (18), which is calculated using the SUFE as follows:
+e i = Bm φi .                                                                                                          T
+    In SUFE, the following assumed strain matrix is employed                                               E = 0.5⋅U KU,                                                                 (20)
+
+B
+      [
+̂ AS = e1             e2      … eAS       eAS
+                                                ]
+                                                                                               (13)        in which K is obtained using αm = 0 for the bending directions of all
+  m                              7         8
+                                                                                                           finite elements.
+with                                                                                                           When E = E, the displacement does not include bending modes; thus,
+        ⎡ ʹ ⎤             ⎡       ⎤                                                                        SUFE does not proceed the iterative stage to alleviate shear locking.
+            y               − υxʹ                                                                              Under certain loads that induce both bending and constant strain
+eAS = T ⎣ − υyʹ ⎦, eAS = T⎣ xʹ ⎦,                                                              (14)
+ 7                  8                                                                                      modes (referred to as combined loads), the original solution procedure
+            0                 0
+                                                                                                           evaluates the strain energies in the preliminary stage as E ∕= E and the
+      ⎡                                                                        ⎤                           iterative stage then proceeds based on this result. However, the stiffness
+             cos2 αm                  sin2 αm                 − sinαm cosαm
+T=⎣          sin2 αm                  cos2 αm                  sinαm cosαm ⎦,                  (15)        matrix used in the iterative stage cannot accurately represent the con­
+          2sinαm cosαm            − 2sinαm cosαm             cos2 αm − sin2 αm                             stant strain modes under such combined loads, as the iteration is
+
+
+                                                                                                       5
+S. Park et al.                                                                                                                       Computers and Structures 321 (2026) 108014
+
+
+
+
+Fig. 7. Basic tests: (a) FE models for the patch test (q = 1.0, E = 3.0 × 107 , υ = 0.3, and unit thickness), (b) elements for the zero-energy mode test (E = 1.0 × 105 ,
+υ = 0.3, and unit thickness), and (c) parameter study under combined loads (q = 1.0 and M = 5.0).
+
+
+                                                                                        The orthogonalized kinematic mode matrix Φʹ is expressed as
+Table 2
+Normalized bending-inducing load (RʹA /Rʹref ) and remaining load (RA /Rref ) at        u = Φʹq with Φʹ = [ φʹ1       φʹ2   … φʹ7            φʹ8 ]                        (21)
+point A in the study of the parameter β.                                                                                     ∑n− 1
+                                                                                                                                   (φn ⋅φʹi ) φʹi
+                                                                                        with φʹ1 = φ1 /‖φ1 ‖ and φʹn = ⃦                          ⃦, n = 2, 3, ..... 8.
+                                                                                                                        φn −
+  Parameter β                RʹA /Rʹref            RA /Rref                                                            ⃦ ∑n− 1
+                                                                                                                              i=1
+                                                                                                                              φn −       ʹ     ʹ⃦
+                                                                                                                                            (φn ⋅φ i ) φ i
+                                                                                                                                      i=1
+  10− 1                      0.984                  1.016                                   Following the procedures in Eqs. (12)–(16) using Eqs. (21), the
+  10− 2                      1.002                  0.998                               strain–displacement relationship using the orthogonalized mode matrix
+  10− 3                      1.000                  1.000
+                                                                                        is newly described as
+  10− 4                      1.000                  1.000
+  10− 5                      1.000                  1.000                                     ʹAS
+                                                                                          ̂ (Φʹ)− 1 u with αm = 0.
+                                                                                        ε=B                                                                               (22)
+  Reference (analytical) solutions: Rʹref = 0.500 and Rref = 0.500.                         m
+
+                                                                                            In the orthogonalized kinematic mode matrix Φʹ in Eq. (22), the
+                                                                                        bending modes are intentionally weakened. The strain is redefined as
+designed to be effective only for bending modes. This limitation will be
+                                                                                        follows:
+demonstrated through numerical examples in Section 5.
+    We introduce a new iterative solution procedure to improve the so­                        ʹAS
+                                                                                          ̂ (Φʹ)− 1 u = B
+                                                                                        ε=B             ̃ m u,                                                            (23)
+lution of SUFE under combined loads. We refer to the element using this                     m
+
+procedure as the new SUFE. The overall flowchart of the iterative so­
+lution procedure of new SUFE is shown in Fig. 5.                                        where Φʹ = [ φʹ1 φʹ2 … β φʹ7 β φʹ8 ] and β is a small constant
+    The entire solution procedure of the new SUFE can be divided into                   significantly less than one.
+two stages. At the initial stage, the external load is decomposed into                     The displacement Uʹ is obtained by solving the equilibrium equation:
+bending-induced and the remaining parts before the iterative stage be­                                                       ∫
+                                                                                                                                 T
+gins. For load decomposition, we orthogonalize the kinematic mode                       KʹUʹ = R with Kʹ = ANm=1 Kʹm , Kʹm =   Bʹm CBʹm dVm ,             (24)
+                                                                                                                                     Vm
+matrix Φ in Eq. (11) by utilizing Gram-Schmidt Orthogonalization [38].
+
+
+                                                                                    6
+S. Park et al.                                                                                                                                             Computers and Structures 321 (2026) 108014
+
+
+
+
+Fig. 8. MacNeal’s cantilever beam problem (L = 6, H = 0.2, E = 1.0 × 107 , υ = 0.3, and thickness = 0.1) with the two loading cases of the tip shear force (load case
+1) and tip bending moment (load case 2), respectively (P = 1, M = 0.2): (a) regular mesh, (b) parallelogram mesh, and (c) trapezoidal mesh.
+
+
+Table 3
+Normalized vertical displacements (vA /vref ) at point A in MacNeal’s cantilever beam according to the two loading cases of the tip shear force P (load case 1) and
+bending moment M (load case 2); values in parentheses are the final numbers of iterations required for the SUFE and new SUFE elements.
+  Elements                       Load P (load case 1)                                                                                 Load M (load case 2)
+                                 Mesh (a)                     Mesh (b)                      Mesh (c)                                  Mesh (a)                 Mesh (b)               Mesh (c)
+
+  Q4                         0.093                    0.034                     0.027                    ​                            0.093                    0.031                  0.022
+  QM6                        0.993                    0.632                     0.051                      ​                          1.000                    0.727                  0.045
+  P-S                        0.993                    0.798                     0.221                        ​                        1.000                    0.852                  0.167
+  QACM4                      0.995                    0.635                     0.052                          ​                      1.000                    0.722                  0.046
+  PEAS7                      0.982                    0.795                     0.217                            ​                    −                        −                      −
+  US-TQ4                     0.993                    0.992                     0.992                              ​                  1.000                    1.000                  1.000
+  US-UQ6                     0.993                    0.994                     0.993                                ​                1.000                    1.000                  1.000
+  SUFE                       0.993 (1)                0.994 (1)                 0.994 (1)                              ​              1.000 (1)                1.000 (1)              1.000 (1)
+  New SUFE                   0.993 (1)                0.998 (1)                 0.995 (1)                                ​            1.000 (1)                1.007 (1)              1.001 (1)
+  Reference solutions: vref = − 0.1081 for P (load case 1) and vref = − 0.0054 for M (load case 2) [42].
+
+
+
+
+      Fig. 9. Cantilever beam modeled using two elements with distortion parameter e (L = 10, H = 2, M = 2000, E = 1500, υ = 0.25, and unit thickness).
+
+
+                                                                                                                 effect of the parameter β in Eq. (23) will be examined in detail in Section
+where the strain–displacement matrix Bʹm is calculated using the B-bar
+                                                                                                                 5.1.
+formulation [39,40] as:
+                                 ∫                                                                                   Then, the external load R is decomposed into the part that induces
+            ⌢           ⌢      1                                                                                 bending (Rʹ) and the remaining part (R),
+Bʹm = B
+      ̃ m + Bm    with Bm = −       (B
+                                     ̃ m − Bm )dVm .              (25)
+                              Vm Vm
+                                                                                                                 R = Rʹ + R.                                                                      (26)
+    Note that the equilibrium equation in Eq. (24) has intentionally
+increased bending stiffness.                                                                                        The load Rʹ inducing bending is calculated as
+    Decomposing external loads into bending-induced and remaining                                                       (
+                                                                                                                              ∑6
+                                                                                                                                              )
+parts is challenging because all kinematic modes are coupled in finite                                           Rʹ = Kʹ Uʹ −    (Uʹ⋅ψʹi ) ψʹi ,                                                  (27)
+element (FE) solutions. This modal coupling hinders a clear identifica­                                                         i=1
+
+tion of the pure bending effects within the overall structural response.                                                                             ∑n− 1
+To mitigate this, reducing the bending deformation, as formulated in Eq.                                                                         ψ −       (ψn ⋅ψʹi ) ψʹi
+                                                                                                                 with ψʹ1 = ψ1 /‖ψ1 ‖ and ψʹn = ⃦ n ∑i=1
+                                                                                                                                                      n− 1
+                                                                                                                                                                          ⃦,
+(23), enhances the orthogonality between the bending modes and the                                                                              ⃦ψ −
+                                                                                                                                                       n   (ψ ⋅ψʹ ) ψʹ ⃦
+                                                                                                                                                                i=1   n    i   i                  (28)
+rigid body or constant strain modes. Consequently, the external load can
+                                                                                                                 n = 2, 3, ..... 6.
+be accurately decomposed into its bending and remaining parts. The
+
+
+                                                                                                            7
+S. Park et al.                                                                                                                  Computers and Structures 321 (2026) 108014
+
+
+Table 4
+Normalized vertical displacements (vB /vref ) at point B in the cantilever beam modeled using two elements according to the distortion parameter e; values in parentheses
+are the final numbers of iterations for the SUFE and new SUFE elements.
+  Elements                     Distortion parameter, e
+                               0                          1                     2                         3                         4                         4.9
+
+  Q4                            0.280                     0.144                 0.098                     0.083                     0.071                     0.062
+  QM6                           1.000                     0.673                 0.624                     0.657                     0.669                     0.648
+  P-S                           1.000                     0.679                 0.631                     0.672                     0.700                     0.703
+  SPS                           −                         1.100                 1.208                     1.332                     1.479                     1.639
+  QACM4                         1.000                     0.665                 0.601                     0.614                     0.603                     0.560
+  US-TQ4                        1.000                     1.000                 1.000                     1.000                     1.000                     1.000
+  US-UQ6                        1.000                     1.000                 1.000                     1.000                     1.000                     1.000
+  SUFE                          1.000 (1)                 1.000 (1)             1.000 (1)                 1.000 (1)                 1.000 (1)                 1.000 (1)
+  New SUFE                      1.000 (1)                 1.000 (1)             1.000 (1)                 1.000 (1)                 1.000 (1)                 1.000 (1)
+  Reference solution: vref = 100 [36].
+
+
+
+
+Fig. 10. Stress distributions in the cantilever beam modeled using two elements with distortion parameter e = 4.9, and the reference solution [36] is obtained using
+standard nine-node elements with the 4 × 20 regular mesh.
+
+
+
+
+Fig. 11. Cantilever beam model using two elements under combined loads including tip force P and bending moment M (L = 10, H = 2, e = 3, M = 2000, P =
+1200, E = 1500, υ = 0.25, and unit thickness).
+
+
+    In Eq. (28), three rigid body mode vectors (ψ1 , ψ2 , ψ3 ) and three                in which M is the number of nodes used in the FE model.
+constant strain mode vectors (ψ4 , ψ5 , ψ6 ) of the entire FE model are
+                                                                                           The remaining load vector R calculated from Eq. (26), is used to find
+employed as
+                                                                                        the displacement solution (U) that includes rigid body modes and con­
+                   ⎡                                        ⎤T
+                       1    1   …    1      0 0 … 0                                     stant strain modes:
+[ ψ1 ψ2 ψ3 ] = ⎣ 0          0   …    0      1 1 … 1 ⎦ ,             (29)
+                                                                                        K U = R,                                                                    (31)
+                     − y1 − y2 … − yM x1 x2 … xM
+                       ⎡                                      ⎤T                        where K is the stiffness matrix of the standard four-node finite element
+                         x1   x2   … xM       0    0     … 0
+                                                                                        in Eq. (7).
+[ ψ4    ψ5       ψ6 ] = ⎣ 0   0    … 0        y1   y2    … yM ⎦ ,           (30)
+                                                                                            In order to calculate the displacement solution that includes bending
+                         y1   y2   … yM       0    0     … 0
+
+                                                                                    8
+S. Park et al.                                                                                                                         Computers and Structures 321 (2026) 108014
+
+
+Table 5                                                                                                                T
+                                                                                                in which E(i) = 0.5⋅Rʹ U(i) and δ is a threshold value.
+Normalized vertical displacements at point A (vA /vref (A) ) and B (vB /vref (B) ) in the
+cantilever beam modeled using two elements under combined loads; values in
+                                                                                                     When the initial stiffness matrix K(0) is calculated, the two bending
+parentheses are the final numbers of iterations for the SUFE and new SUFE                       modes in Eq. (10) and the assumed strain matrix in Eq. (14) are
+elements.                                                                                       substituted as
+  Elements                        vA /vref(A)                 vB /vref(B)
+                                                                                                             ⎡                                                                ⎤T
+                                                                                                                                    (xr1 )2 + υ(yr1 )2      (xr )2 + υ(yr4 )2
+                                                                                                             ⎢ x1 y1 … x4 y4 −
+                                                                                                                 r r         r r
+                                                                                                                                                       … − 4                  ⎥
+  Q4                              0.079                       0.082                                          ⎢                              2                      2          ⎥
+  QM6                             0.534                       0.656                              [ φ7 φ8 ] = ⎢                                                                ⎥
+                                                                                                             ⎣                         s 2        s 2         s 2        s 2⎦
+  SUFE                            1.373 (1)                   1.371 (1)
+                                                                                                                                    (x ) + υ(y1 )           (x ) + υ(y4 )
+                                                                                                               xs1 ys1 … xs4 ys4 − 1                   … − 4
+  New SUFE                        1.000 (1)                   1.000 (1)                                                                     2                      2
+  Reference solutions: vref(A) = 99.6 and vref(B) = 100.                                                                                                                  (33)
+                                                                                                              ⎡        ⎤     ⎡ s ⎤
+                                                                                                                  yr             y
+modes, we then proceed to the iterative stage used in SUFE [36], as                             with eAS
+                                                                                                      7 = T −
+                                                                                                           ⎣      υy , e8 = T⎣ − υys ⎦,
+                                                                                                                     r ⎦ AS
+                                                                                                                                                                           (34)
+shown in Fig. 5. The load vector Rʹ is used for repeatedly solving the                                            0              0
+following equilibrium equation for i = 1, 2, 3 …,
+                                                                                                where (xr , yr ) and (xs , ys ) denote the positions in the local Cartesian
+                       E(i) − E(i− 1)                                                           coordinate systems defined by two base vectors (irx and iry ) and (isx and
+K(i) U(i) = Rʹ until                  < δ,                                         (32)
+                           E(i− 1)
+                                                                                                isy ), respectively, [27,41]. The corresponding bending direction angles
+
+
+
+
+                 Fig. 12. Stress distributions in the cantilever beam modeled using two elements under combined loads with distortion parameter e = 3.
+
+
+
+
+Fig. 13. Cantilever beam modeled using five distorted elements (E = 1500, υ = 0.25, and unit thickness): (a) Two loading cases of the bending moment (load case 1)
+and shear force (load case 2), respectively (M = 2000, P = 150), and (b) the combined load case (M = 2000, P = 2000).
+
+                                                                                            9
+S. Park et al.                                                                                                                                      Computers and Structures 321 (2026) 108014
+
+
+Table 6                                                                                                           The stiffness matrix in Eq. (36) is repeatedly obtained using Eq. (17)
+Normalized vertical displacement at point A (vA /vref ) and the xx-component of                                with the determined angle αm . The optimal bending directions minimize
+the stress at point B (σ B /σref ) for the cantilever beam modeled using five dis­                             the strain energy stored in the element, which minimizes shear locking.
+torted elements; values in parentheses are the final numbers of iterations                                     SUFE uses a trained network through deep learning to reduce the time
+required for the SUFE and new SUFE elements.                                                                   required to solve the optimization problem in Eq. (35), as explained in
+  Elements                     M (load case 1)                              P (load case 2)                    detail in the Ref. [36].
+                               vA /vref        σB /σref                     vA /vref        σB /σref              The final displacement solution U is obtained by superimposing two
+  Q4               0.457             0.587            ​                     0.494             0.604            displacement solutions: U and U(i) . Strain and stress fields are also
+  QM6              0.961             0.837              ​                   0.956             0.850            calculated through linear superposition.
+  P-S              0.962             1.005                ​                 0.957             1.021
+  NQ10             0.960             0.995                  ​               0.954             0.993
+  SPS              1.021             1.000                    ​             −                 −                5. Numerical results
+  GC-Q6            0.950             1.012                      ​           0.937             1.033
+  B-QE4            0.965             1.001                        ​         0.958             0.964                In this section, we perform the basic tests (patch and zero-energy
+  QACM4            0.960             1.005                          ​       0.955             1.021            mode tests) and a parameter study for the new SUFE. Its performance
+  SUFE             1.000 (1)         1.000 (1)                              0.999 (2)         1.030 (2)
+                                                                                                               is also demonstrated through several numerical examples: MacNeal’s
+                                                                      ​
+  New SUFE         0.999 (1)         1.012 (1)                          ​   0.984 (1)         1.019 (1)
+  Reference solutions [35]:                                                                                    cantilever beam, cantilever beam modeled using two elements with
+    vref = 100 and σref = − 3000 for M (load case 1).                                                          distortion parameter, cantilever beam modeled using five distorted el­
+    vref = 102.6 and σref = − 4050 for P (load case 2).                                                        ements, thick curved beam, tool jig problem, and strap plate problem.
+                                                                                                               For comparison, the results of the existing elements summarized in
+                                                                                                               Table 1 are also considered. In the following examples, the iterations are
+Table 7
+                                                                                                               conducted using a threshold δ of 0.001, as presented in earlier research
+Normalized horizontal (uA /uref ) and vertical (vA /vref ) displacements at point A in                         [36].
+the cantilever beam modeled using five distorted elements under combined
+loads; values in parentheses are the final numbers of iterations required for the                              5.1. Basic numerical tests
+SUFE and new SUFE elements.
+  Elements                                     uA /uref                           vA /vref                         We perform three numerical tests: the patch test, the zero-energy
+                                                                                                               mode test, and the parameter study. As shown in Fig. 7(a), the mesh is
+  Q4                                0.652                                         0.457
+                                                                                                               used for the patch test. The minimum number of constraints is used to
+  QM6                               0.958                                         0.961
+  SUFE                              1.060 (1)                                     0.943 (1)                    prevent rigid body motions. The loading and boundary conditions cor­
+  New SUFE                          1.000 (1)                                     0.999 (1)                    responding to constant stress states are applied. If the exact constant
+  Reference solutions: uref = 33.3 and vref = 100.                                                             stress fields are represented, the patch test is passed. The new SUFE
+                                                                                                               passes the patch test.
+                                                                                                                   In the zero-energy mode test, a 2D four-node element should
+                                                                                                               correctly represent two translational and one rotational rigid body
+                                                                                                               modes. We consider the four element geometries, as shown in Fig. 7(b).
+                                                                                                               The elements used in the new SUFE correctly provide three rigid body
+                                                                                                               modes, and thus the element passes the zero-energy mode test.
+                                                                                                                   We then perform a study of the parameter β in Eq. (23). The FE model
+                                                                                                               used for the patch tests is solved under combined loads, as shown in
+                                                                                                               Fig. 7(c). The model is subjected to both a uniformly distributed load q =
+                                                                                                               1.0 (force per length) and a bending moment M = 5.0 at the free edge.
+                                                                                                               We utilize the load decomposition strategy in Section 4, according to β.
+                                                                                                               Table 2 presents the normalized bending-inducing load and the
+                                                                                                               remaining load at point A, and compares them to the analytical solu­
+                                                                                                               tions. The new SUFE accurately decomposes the external load into the
+                                                                                                               two parts, when the parameter β is properly scaled within the range of
+                                                                                                               10− 3 ∼ 10− 5 . We adopt β = 10− 4 in the load decomposition strategy in
+                                                                                                               this study.
+
+                                                                                                               5.2. MacNeal’s cantilever beam
+Fig. 14. Von Mises stress distributions in the cantilever beam modeled using
+five distorted elements under combined loads.
+                                                                                                                   The well-known MacNeal’s cantilever beam problem [42] is solved
+                                                                                                               to test the sensitivity of the elements to mesh distortion. The beam has
+αrm and αsm are illustrated in Fig. 6.                                                                         length L = 6, width H = 0.2, and thickness = 0.1, as shown in Fig. 8.
+   When iterating Eq. (32), the angle αm should be searched for all finite                                     The plane stress condition is adopted with the material properties of
+elements in the entire FE model by solving the following optimization
+                                                                                                               Young’s modulus E = 1.0 × 107 and Poisson’s ratio υ = 0.3. The beam is
+problem:
+                                                                                                               clamped at the left end, and, two loading cases are considered: shear
+αm = min u(i− 1) K(i)
+                           T
+                                                                                                               force P = 1 (load case 1) and bending moment M = 0.2 (load case 2) at
+                  mu         , m = 1, 2, ..... N                                                   (35)
+                      (i− 1)
+          αm                                                                                                   the free end, respectively. Three different mesh patterns, including
+                  ∫                                                                                            regular, parallelogram, and trapezoidal meshes, are tested.
+with K(i)
+      m =                  B(i)T
+                            m CBm dVm ,
+                                 (i)
+                                                                                                   (36)            Table 3 lists the normalized vertical displacements at point A. Both
+                      Vm
+                                                                                                               the original SUFE and the new SUFE provide very accurate solutions for
+                                                                                                               all three mesh patterns.
+where the angle αm (0 ⩽αm ⩽90 ) represents the optimal bending di­
+                                         ◦             ◦
+
+
+
+rections of element m, and the element nodal displacement vector u(i− 1)
+is obtained from U(i− 1) .
+
+                                                                                                          10
+S. Park et al.                                                                                                                        Computers and Structures 321 (2026) 108014
+
+
+
+
+                                     Fig. 15. Thick curved beam problem (R = 10, H = 5, P = 600, E = 1000, υ = 0, and unit thickness).
+
+
+            Table 8                                                                      Table 9
+            Normalized vertical displacements at point A (vA /vref ) in the              Normalized horizontal (uA /uref ) and vertical (vA /vref ) displacements in the study
+            thick curved beam; values in parentheses are the final                       of the parameter β for the tool jig problem.
+            numbers of iterations required for the SUFE and new SUFE                       Parameter β              uA /uref           vA /vref
+            elements.
+                                                                                           10− 1                     1.002             1.017
+                 Elements                                vA /vref
+                                                                                           10− 2                     1.000             1.005
+                 Q4                                      0.643                             10− 3                     1.000             1.005
+                 QM6                                     0.939                             10− 4                     1.000             1.005
+                 P-S                                     0.939                             10− 5                     1.000             1.005
+                 PEAS7                                   0.939                             Reference solutions: uref = 8.928 × 10− 9 and vref = − 1.904 × 10− 7 .
+                 QACM4                                   0.939
+                 US-TQ4                                  0.958
+                 SUFE                                    0.963 (3)
+                 New SUFE                                0.974 (3)
+                 Reference solution: vref = 90.1 [52].
+
+
+
+
+            Fig. 16. Tool jig problem: (a) problem description (R = 2, q = 20, E = 2.0 × 1011 , and thickness of 0.01), and (b) the element meshes used.
+
+                                                                                    11
+S. Park et al.                                                                                                          Computers and Structures 321 (2026) 108014
+
+
+
+
+                                                   Fig. 17. Convergence curves for the tool jig problem.
+
+
+
+
+                                Fig. 18. Von Mises stress distributions obtained using the new SUFE for the tool jig problem.
+
+
+
+
+5.3. Cantilever beam modeled using two elements with distortion                   Both the original and new SUFEs provide the exact solution, regardless
+parameter                                                                         of the mesh distortion parameter e, whereas the solutions of other ele­
+                                                                                  ments severely deteriorate as mesh distortion increases.
+   We consider a cantilever beam modeled using two elements to                        The cantilever beam under combined loads is solved, as shown in
+investigate the degree of mesh distortion sensitivity, as shown in Fig. 9.        Fig. 11. The beam is subjected to both a bending moment M = 2000 and
+The degree of element distortion is determined by the distortion                  a tip force P = 1200 at the free tip, with the distortion parameter e = 3.
+parameter e. As the parameter e increases from 0 to 4.9, two elements             The reference solution is obtained using standard nine-node elements
+have a more distorted geometry. The beam has length L = 10, width                 with the 4 × 20 regular mesh.
+H = 2, and unit thickness. We apply the plane stress condition with                   Table 5 gives the normalized vertical displacements at point A and B.
+Young’s modulus E = 1500 and Poisson’s ratio υ = 0.25. The beam is                The new SUFE provides very accurate solutions unlike the other ele­
+subjected to a bending moment M = 2000 at the free tip. The reference             ments. Fig. 12 shows the stress distributions with distortion parameter
+solution of the vertical displacement at point A is 100, see Ref. [36].           e = 3. Excellent predictive capability of the new SUFE is observed.
+   Table 4 provides the normalized vertical displacements at point A.
+Fig. 10 shows the stress distributions with distortion parameter e = 4.9.
+
+
+                                                                             12
+S. Park et al.                                                                                                             Computers and Structures 321 (2026) 108014
+
+
+
+
+        Fig. 19. Strap plate problem: (a) problem description (q = 10, E = 2.0 × 1011 , υ = 0.3, and a thickness of 0.01), and (b) the element meshes used.
+
+
+5.4. Cantilever beam modeled using five distorted elements                           5.6. Tool jig problem
+
+    We consider a cantilever beam modeled with five distorted elements,                  We consider the tool jig problem [23] with radius R = 2, as shown in
+as shown in Fig. 13(a). We perform two loading cases: bending moment                 Fig. 16(a). The structure is clamped at the left edge, and is subjected to
+M = 2000 (load case 1) and shear force P = 150 (load case 2) at the free             two uniformly distributed loads q = 20 (force per unit length) along the
+tip, respectively. The plane stress condition is assumed with Young’s                top and right sides. The plane stress condition is applied with Young’s
+modulus E = 1500 and Poisson’s ratio υ = 0.25. Table 6 presents the                  modulus E = 2.0 × 1011 . As shown in Fig. 16(b), the tool jig is modeled
+normalized vertical displacement at point A and the xx-component of                  using coarse, medium, and fine meshes with the number of element
+stress at point B. The new SUFE produces accurate solutions for the two              layers N = 2, 4, and 8, respectively.
+loading cases compared to the reference solutions, which are similar to                  We first perform a study of the parameter β in Eq. (23) of the new
+the solutions by SUFE.                                                               SUFE. The tool jig model with a medium mesh is solved with Poisson’s
+    Next, we consider the cantilever beam using five distorted elements              ratio υ = 0, as shown in Fig. 16(b). Table 9 presents the normalized
+under combined loads, as shown in Fig. 13(b). Both tip force P = 2000                horizontal and vertical displacements at point A. The reference solutions
+and bending moment M = 2000 are applied at the free tip. The reference               are obtained using the reference mesh of standard nine-node elements
+solutions are calculated using standard nine-node elements (Q9) with                 with the number of element layers N = 16 (25,344 DOFs), as shown in
+the 4 × 20 regular mesh.                                                             Fig. 16(b). The new SUFE shows similar solutions when β⩽10− 2 .
+    The normalized horizontal and vertical displacements at point A are                  To investigate the performance of the new SUFE, we conduct the
+listed in Table 7. The new SUFE presents better solutions compared to                convergence study. The accuracy of the solution is evaluated using the
+the solutions by other elements. The von Mises stress distributions are              following relative strain energy error:
+shown in Fig. 14. In addition, the new SUFE provides a very accurate                       ⃒          ⃒
+                                                                                           ⃒Eref − Eh ⃒
+stress distribution.                                                                 Ee = ⃒⃒          ⃒,                                                   (37)
+                                                                                               Eref ⃒
+5.5. Thick curved beam
+                                                                                     in which Eref and Eh indicate the strain energies obtained from the
+                                                                                     reference and finite element solutions, respectively.
+    Let us consider a thick curved beam with inner radius R = 10 and
+                                                                                         The optimal convergence of the four-node element can be described
+height H = 5, as shown in Fig. 15. The curved beam is clamped along the
+                                                                                     by Ee ≅ ch2 , in which c is a constant and h indicates the element size [1].
+bottom edge, and is subjected to a shear force P = 600 at the free tip. The
+                                                                                     In this convergence study, h = 1/N is used. The reference solutions Eref
+plane stress condition is applied with Young’s modulus E = 1000 and
+Poisson’s ratio υ = 0.                                                               are also obtained using the reference mesh of standard nine-node ele­
+    The curved beam is modeled using four elements, as depicted in                   ments, as shown in Fig. 16(b).
+Fig. 15. The normalized vertical displacements at point A are compared                   As shown in Fig. 17, we present the convergence curves for two
+in Table 8. The new SUFE has better predictive capability compared to                different Poisson’s ratios υ = 0 and 0.3. Fig. 18 displays the von Mises
+the other elements.                                                                  stress distributions obtained using the new SUFE with Poisson’s ratio
+                                                                                     υ = 0.3. The new SUFE performs very well.
+
+
+                                                                                13
+S. Park et al.                                                                                                                 Computers and Structures 321 (2026) 108014
+
+
+
+
+             Fig. 20. Convergence curves for the strap plate problem.                    Fig. 22. Computational efficiency curves for the strap plate problem; the
+                                                                                         computation time is measured in seconds, and the number of element layers (N)
+                                                                                         is presented near each mark.
+5.7. Strap plate problem
+
+                                                                                         50 (109,582 DOFs) as shown in Fig. 19(b), and the maximum von Mises
+    We finally consider the strap plate problem [36,43], as depicted in
+                                                                                         stress occurs at point P.
+Fig. 19(a). The strap plate has three holes, and two of them are fixed. The
+                                                                                             The convergence curve for the strain energy is shown in Fig. 20. Both
+plate is subjected to a uniformly distributed load q = 10 (force per
+                                                                                         the original SUFE and the new SUFE provide excellent convergence
+length) at the right hole. We apply the plane stress condition with
+                                                                                         behaviors. The von Mises stress distributions obtained using the new
+Young’s modulus E = 2.0 × 1011 and Poisson’s ratio υ = 0.3. As shown
+                                                                                         SUFE are shown in Fig. 21, and the von Mises stress and error at point P
+in Fig. 19(b), the strap plate is modeled using coarse, medium, and fine
+                                                                                         are also presented. It is shown that the new SUFE accurately predicts the
+meshes. The reference solutions are obtained using the reference mesh
+                                                                                         stress distribution compared to the reference solutions, even with fewer
+of standard nine-node elements with the number of element layers N =
+                                                                                         DOFs.
+                                                                                             As shown in Fig. 22, the computational efficiency of the new SUFE is
+                                                                                         investigated. Fig. 22 presents the relation between the computation time
+                                                                                         versus the relative error in strain energy for the strap plate problem. The
+                                                                                         solutions are obtained using the meshes in Fig. 19(b). The computations
+                                                                                         are performed using Python scripts on a personal computer (PC) with
+                                                                                         Intel Core i7-8700, 3.20 GHz CPU and 64 GB RAM. The direct solver in
+                                                                                         the Python package [44] is used to solve the linear system of equations.
+                                                                                         Both the original SUFE and the new SUFE exhibit excellent computa­
+                                                                                         tional efficiency among the elements considered in this problem. In
+                                                                                         other words, both the original SUFE and the new SUFE provide more
+                                                                                         accurate solutions compared to the other elements at similar computa­
+                                                                                         tion time levels.
+
+                                                                                         6. Conclusions
+
+                                                                                             This paper proposed a new iterative solution procedure to improve
+                                                                                         the performance of the self-updated finite element (SUFE) under com­
+                                                                                         bined loads. The new SUFE enables the robust improvement in the so­
+                                                                                         lution accuracy of the SUFE by decomposing the external load into the
+                                                                                         bending-induced and the remaining parts. The new SUFE passed the
+                                                                                         basic tests, including the patch and zero-energy mode tests. The
+                                                                                         improved performance of the new SUFE was demonstrated through
+                                                                                         various numerical examples, particularly when the meshes are coarse
+                                                                                         and distorted under combined loads. This study focused on the four-
+                                                                                         node 2D solid finite element for static linear analysis. Future research
+                                                                                         should extend the SUFE concept to 3D solid, shell, and beam elements
+                                                                                         for general structural applications [24,26,45–49], as well as develop
+Fig. 21. Von Mises stress (τv ) distributions obtained using the new SUFE for the
+                                                                                         solution procedures for nonlinear and dynamic analyses.
+strap plate problem: von Mises stress and its error at point P are displayed for
+                        ⃒              ⃒
+each solution. (Error = ⃒τv,ref − τv,h ⃒/τv,ref × 100%, τv,ref = 27, 440 N/m2 ).
+
+                                                                                    14
+S. Park et al.                                                                                                                              Computers and Structures 321 (2026) 108014
+
+
+CRediT authorship contribution statement                                                       [22] Simo JC, Armero F. Geometrically non-linear enhanced strain mixed methods and
+                                                                                                    the method of incompatible modes. Int J Numer Methods Eng 1992;33:1413–49.
+                                                                                               [23] Kim S, Lee PS. A new enriched 4-node 2D solid finite element free from the linear
+    Seunghwan Park: Writing – review & editing, Writing – original                                  dependence problem. Comput Struct 2018;202:25–43.
+draft, Visualization, Validation, Methodology, Investigation, Formal                           [24] Kim S, Lee PS. New enriched 3D solid finite elements: 8-node hexahedral, 6-node
+analysis, Data curation, Conceptualization. Jaeho Jung: Writing – re­                               prismatic, and 5-node pyramidal elements. Comput Struct 2019;216:40–63.
+                                                                                               [25] Lee C, Lee PS. A new strain smoothing method for triangular and tetrahedral finite
+view & editing, Validation, Investigation, Formal analysis, Conceptual­                             elements. Comput Methods Appl Mech Eng 2018;341:939–55.
+ization. Phill-Seung Lee: Writing – review & editing, Supervision,                             [26] Lee C, Kim S, Lee PS. The strain-smoothed 4-node quadrilateral finite element.
+Software, Resources, Project administration, Funding acquisition,                                   Comput Methods Appl Mech Eng 2021;373:113481.
+                                                                                               [27] Xie Q, Sze K, Zhou Y. Modified and Trefftz unsymmetric finite element models.
+Formal analysis, Conceptualization.                                                                 International Journal of Mechanics and Materials in Design 2016;12:53–70.
+                                                                                               [28] Huang Y, Huan Y, Chen H. An incompatible and unsymmetric four-node
+Declaration of competing interest                                                                   quadrilateral plane element with high numerical performance. Int J Numer
+                                                                                                    Methods Eng 2020;121:3382–96.
+                                                                                               [29] Huang Y, Yang YF, Wang JZ, Liu XC, Chen H. Unsymmetric extensions of Wilson’s
+    The authors declare that they have no known competing financial                                 incompatible four-node quadrilateral and eight-node hexahedral elements. Int J
+interests or personal relationships that could have appeared to influence                           Numer Methods Eng 2022;123:101–27.
+                                                                                               [30] Dou LZ, Huang Y, Yang YF, Ju YL, Chen H. A novel Petrov-Galerkin 4-node
+the work reported in this paper.                                                                    quadrilateral element with radial polynomial interpolation for linear elastic
+                                                                                                    analysis. Int J Numer Methods Eng 2025;126:e70049.
+Data availability                                                                              [31] Andelfinger U, Ramm E. EAS-elements for two-dimensional, three-dimensional,
+                                                                                                    plate and shell structures and their equivalence to HR-elements. Int J Numer
+                                                                                                    Methods Eng 1993;36:1311–37.
+    The data that has been used is confidential.                                               [32] Piltner R, Taylor R. A quadrilateral mixed finite element with two enhanced strain
+                                                                                                    modes. Int J Numer Methods Eng 1995;38:1783–808.
+References                                                                                     [33] Rajendran S, Zhang B. A “FE-meshfree” QUAD4 element based on partition of
+                                                                                                    unity. Comput Methods Appl Mech Eng 2007;197:128–47.
+                                                                                               [34] Xu J, Rajendran S. A partition-of-unity based ‘FE-Meshfree’QUAD4 element with
+ [1] Bathe KJ. Finite Element Procedures. Watertown, MA, USA: Klaus-Jurgen Bathe;                   radial-polynomial basis functions for static analyses. Comput Methods Appl Mech
+     2006.                                                                                          Eng 2011;200:3309–23.
+ [2] Cook RD. Concepts and applications of finite element analysis. John wiley & sons;         [35] Chang Chun W, Mao Guang H, Pian TH. Consistency condition and convergence
+     2007.                                                                                          criteria of incompatible elements: General formulation of incompatible functions
+ [3] Hughes TJ. The finite element method: linear static and dynamic finite element                 and its application. Comput Struct 1987;27:639–44.
+     analysis. Courier Corporation; 2012.                                                      [36] Jung J, Jun H, Lee PS. Self-updated four-node finite element using deep learning.
+ [4] Latorre M, Montáns FJ. Extension of the Sussman–Bathe spline-based hyperelastic               Comput Mech 2022;69:23–44.
+     model to incompressible transversely isotropic materials. Comput Struct 2013;122:         [37] Roylance D. Transformation of stresses and strains. Lecture notes for mechanics of
+     13–26.                                                                                         materials 2001.
+ [5] Chapelle D, Bathe KJ. The finite element analysis of shells-fundamentals. Springer        [38] Björck Å. Numerics of gram-schmidt orthogonalization. Linear Algebra and Its
+     Science & Business Media; 2010.                                                                Applications 1994;197:297–316.
+ [6] Bucalem ML, Bathe KJ. The mechanics of solids and structures-hierarchical                 [39] Taylor RL, Zienkiewicz OC. Finite Element Method: Basic Formulation and Linear
+     modeling and the finite element solution. Springer Science & Business Media;                   Problems. McGraw-Hill; 1989.
+     2011.                                                                                     [40] Jung J, Yoon K, Lee PS. Deep learned finite elements. Comput Methods Appl Mech
+ [7] Grätsch T, Bathe KJ. A posteriori error estimation techniques in practical finite             Eng 2020;372:113401.
+     element analysis. Comput Struct 2005;83:235–65.                                           [41] Park S, Jung J. A simplified mode-based error estimation for plane stress/strain
+ [8] Zienkiewicz O, Taylor R, Too J. Reduced integration technique in general analysis              problems. Structural Engineering and Mechanics 2025;95:91.
+     of plates and shells. Int J Numer Methods Eng 1971;3:275–90.                              [42] Macneal RH, Harder RL. A proposed standard set of problems to test finite element
+ [9] Pawsey SF, Clough RW. Improved numerical integration of thick shell finite                     accuracy. Finite Elem Anal Des 1985;1:3–20.
+     elements. Int J Numer Methods Eng 1971;3:575–86.                                          [43] Jung J, Park S, Lee C. A posteriori error estimation via mode-based finite element
+[10] Naylor D. Stresses in nearly incompressible materials by finite elements with                  formulation using deep learning. Struct Eng Mech 2022;83:273–82.
+     application to the calculation of excess pore pressures. Int J Numer Methods Eng          [44] Van Der Walt S, Colbert SC, Varoquaux G. The NumPy array: a structure for efficient
+     1974;8:443–60.                                                                                 numerical computation. Computing in science & engineering 2011;13:22–30.
+[11] Barlow J. Optimal stress locations in finite element models. Int J Numer Methods          [45] Jeon HM, Lee Y, Lee PS, Bathe KJ. The MITC3+ shell element in geometric
+     Eng 1976;10:243–51.                                                                            nonlinear analysis. Comput Struct 2015;146:91–104.
+[12] Wilson E, Taylor R, Doherty W, Ghaboussi J. Incompatible displacement models.             [46] Ko Y, Lee PS. A 6-node triangular solid-shell element for linear and nonlinear
+     Numerical and computer methods in structural mechanics. Elsevier 1973:43–57.                   analysis. Int J Numer Methods Eng 2017;111:1203–30.
+[13] Taylor RL, Beresford PJ, Wilson EL. A non-conforming element for stress analysis.         [47] Park S, Lee J, Lee PS. Multi-layered shell finite element with interlayer slips.
+     Int J Numer Methods Eng 1976;10:1211–9.                                                        Comput Struct 2025;310:107662.
+[14] Bathe KJ, Iosilevich A, Chapelle D. An evaluation of the MITC shell elements.             [48] Nguyen TK, Nguyen VH, Chau DT. Cell-and node-based smoothing MITC3-finite
+     Comput Struct 2000;75:1–30.                                                                    elements for static and free vibration analysis of laminated composite and
+[15] Jeon HM, Lee PS, Bathe KJ. The MITC3 shell finite element enriched by                          functionally graded plates. Int J Comput Methods 2019;16:1850123.
+     interpolation covers. Comput Struct 2014;134:128–42.                                      [49] Kim HJ, Yoon K, Lee PS. Continuum mechanics based beam elements for linear and
+[16] Ko Y, Lee PS, Bathe KJ. A new 4-node MITC element for analysis of two-                         nonlinear analyses of multi-layered composite beams with interlayer slips.
+     dimensional solids and its formulation in a shell element. Comput Struct 2017;192:             Composite Structures 2020;235:111740.
+     34–49.                                                                                    [50] Sze K. On immunizing five-beta hybrid-stress element models from ‘trapezoidal
+[17] Choi HG, Lee PS. Towards improving the 2D-MITC4 element for analysis of plane                  locking’in practical analyses. Int J Numer Methods Eng 2000;47:907–20.
+     stress and strain problems. Comput Struct 2023;275:106933.                                [51] Piltner R, Taylor R. A systematic construction of B-bar functions for linear and non-
+[18] Jun H, Yoon K, Lee PS, Bathe KJ. The MITC3+ shell element enriched in membrane                 linear mixed-enhanced finite elements for plane elasticity problems. Int J Numer
+     displacements by interpolation covers. Comput Methods Appl Mech Eng 2018;337:                  Methods Eng 1999;44:615–39.
+     458–80.                                                                                   [52] Cen S, Chen XM, Fu XR. Quadrilateral membrane element family formulated by the
+[19] Bucalem ML, Bathe KJ. Higher-order MITC general shell elements. Int J Numer                    quadrilateral area coordinate method. Comput Methods Appl Mech Eng 2007;196:
+     Methods Eng 1993;36:3729–54.                                                                   4337–53.
+[20] Pian TH, Sumihara K. Rational approach for assumed stress finite elements. Int J          [53] Long YQ, Cen S, Long ZF. Advanced finite element method in structural
+     Numer Methods Eng 1984;20:1685–95.                                                             engineering. Springer; 2009.
+[21] Macneal RH. Derivation of element stiffness matrices by assumed strain
+     distributions. Nuclear Engineering and Design 1982;70:3–12.
+
+
+
+
+                                                                                          15
+

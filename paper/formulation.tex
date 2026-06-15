@@ -1,76 +1,85 @@
 \section{Element Formulation}
+\label{sec:element_formulation}
 
-This section presents the formulation in a geometry-first order for a small-deformation, linear elastic setting. The circular sector domain and its natural coordinates are defined first, because the proposed interpolation is constructed from the functions required by that geometry. The trigonometric angular basis and the circular-coordinate reproduction property are then introduced, followed by the small-strain form, affine completeness, element shape functions, Jacobian, strain-displacement matrix, stiffness matrix, and pressure loading.
+This section formulates the six-node trigonometric annular-sector element. The formulation is restricted to small displacements, infinitesimal strains, and linear elastic plane-stress response. Transition and local meshing extensions are introduced separately in Section~\ref{sec:transition_and_meshing}.
 
 \subsection{Modeling Concept}
 
-The target geometry is an annular sector or an axially extruded cylindrical sector whose boundaries are aligned with circular coordinates. The angular opening of one sector element is denoted by $\phi$ throughout this paper. If a model with total angular opening $\Phi$ is divided into $N_\theta$ equal sectors, then $\phi=\Phi/N_\theta$. Figure~\ref{fig:sector_vs_chord_geometry} illustrates the modeling idea. The trigonometric sector preserves the circular boundary through a middle angular node line, whereas a conventional straight-sided low-order representation connects boundary nodes by chord segments. Adding a middle angular line reduces the chordal error if the boundary is split into two straight subsegments, but it does not remove the geometric error.
+The target domain is an annular sector whose boundaries are aligned with circular coordinates. The angular opening of one sector element is denoted by $\phi$. If a model with total angular opening $\Phi$ is divided into $N_\theta$ equal sectors, then $\phi=\Phi/N_\theta$. Figure~\ref{fig:sector_vs_chord_geometry} illustrates the basic motivation. A straight-sided Q4 representation connects boundary nodes by chord segments, whereas the trigonometric sector keeps the circular boundary in the element interpolation.
 
-For a conventional straight-sided Q4 or H8-type angular discretization, the circular boundary is represented by chord segments. If one straight-sided segment spans the sector opening $\phi$, define the one-chord maximum outer-boundary sagitta as
+For a conventional straight-sided segment spanning the angle $\phi$, the maximum outer-boundary sagitta is
 \begin{equation}
   \delta_R^{(1)}
   =
-  R_o\left(1-\cos\frac{\phi}{2}\right),
+  R_o\left(1-\cos\frac{\phi}{2}\right).
   \label{eq:straight_boundary_one_chord_sagitta_error}
 \end{equation}
-whereas the trigonometric sector mapping gives zero boundary sagitta on each nondegenerate circular sector. If the same opening is represented by two straight boundary subsegments meeting at the middle angular line, define the two-chord maximum outer-boundary sagitta as
+If the same opening is split by a middle angular node and represented by two straight subsegments, the corresponding sagitta is
 \begin{equation}
   \delta_R^{(2)}
   =
-  R_o\left(1-\cos\frac{\phi}{4}\right),
+  R_o\left(1-\cos\frac{\phi}{4}\right).
   \label{eq:straight_boundary_two_chord_sagitta_error}
 \end{equation}
-which is smaller than Eq.~\eqref{eq:straight_boundary_one_chord_sagitta_error} but remains nonzero. This geometric difference is separate from the displacement approximation error, but it explains why the proposed formulation is intended for annular and cylindrical domains that are naturally aligned with circular coordinates.
+This reduces but does not eliminate the chordal geometry error. The element developed below instead uses the middle angular node to reproduce the circular coordinate functions.
 
 \begin{figure}[H]
   \centering
   \includegraphics[width=0.98\textwidth]{../output/trig_sector_candidate/fig2_sector_vs_chord_revised.jpg}
-  \caption{Circular sector representation in the two-dimensional cross-section. (a) The trigonometric annular-sector construction preserves the circular boundary; the sector opening angle $\phi$ is defined once for the whole sector. (b) A conventional straight-sided low-order representation connects the boundary nodes by one chord segment, giving the sagitta $\delta_R^{(1)}$ in Eq.~\eqref{eq:straight_boundary_one_chord_sagitta_error}. (c) Splitting the same sector by the middle angular line gives two chord segments and the smaller but nonzero sagitta $\delta_R^{(2)}$ in Eq.~\eqref{eq:straight_boundary_two_chord_sagitta_error}.}
+  \caption{Circular sector representation in the cross-section. (a) The trigonometric annular-sector construction preserves the circular boundary. (b) A conventional straight-sided representation gives the sagitta $\delta_R^{(1)}$. (c) Splitting the boundary into two straight subsegments gives the smaller but nonzero sagitta $\delta_R^{(2)}$.}
   \label{fig:sector_vs_chord_geometry}
 \end{figure}
 
-The single $360^\circ$ trigonometric sector is not used because the start and end radial node lines coincide and the three-point angular reproduction matrix becomes singular. A full annulus is therefore assembled from at least two nondegenerate sectors. In a cylindrical solid model, the same angular partition is extruded in the axial direction.
+A single $360^\circ$ trigonometric sector is not used because the start and end radial node lines coincide and the three-point angular reproduction matrix becomes singular. A full annulus is therefore assembled from at least two nondegenerate sectors. The intended use is not an extremely small angular sliver but a finite circular sector, with $\phi$ often on the order of $\pi/2$. In this range the chordal geometry error of a straight-sided Q4 representation is visually and numerically significant, while the trigonometric angular basis remains well conditioned and reproduces the circular coordinate functions exactly.
 
-\subsection{Natural Coordinates and Reference Interpolation}
+\subsection{Natural Coordinates and Reference Mapping}
 
-The notation follows common displacement-based finite element convention: bold lowercase symbols denote vectors, bold uppercase symbols denote matrices, and subscript $e$ denotes element-level quantities. The two-dimensional natural coordinates are denoted by $(r,s)$, with
+The natural coordinates are denoted by $(r,s)$, with
 \begin{equation}
-  0 \leq r \leq 1, \qquad
-  0 \leq s \leq 1.
+  0 \leq r \leq 1,
+  \qquad
+  0 \leq s \leq 1 .
 \end{equation}
-The unit-interval convention follows the physical sector coordinates directly: $r=0$ and $r=1$ denote the inner and outer circular boundaries, while $s=0$ and $s=1$ denote the two radial edges of the sector. As shown in Fig.~\ref{fig:natural_sector_mapping}, the six-node prototype uses two radial node lines and three angular node lines, with nodes located at
+The coordinate $r$ is radial and $s$ is angular. The six-node element uses two radial node lines and three angular node lines:
 \begin{equation}
   (0,0),\,
   (1,0),\,
   \left(0,\frac{1}{2}\right),\,
   \left(1,\frac{1}{2}\right),\,
   (0,1),\,
-  (1,1),
+  (1,1).
   \label{eq:six_node_natural_locations}
 \end{equation}
-which is the sector analogue of using a three-node interpolation along the angular direction. This convention is equivalent to an affine rescaling of the more common $[-1,1]$ natural interval, but keeps the radial and angular coordinates directly tied to the physical sector.
 
 \begin{figure}[H]
   \centering
   \includegraphics[width=0.98\textwidth]{../output/trig_sector_candidate/fig3_natural_mapping_user.png}
-  \caption{Six-node annular-sector prototype and unit natural coordinate domain. The physical element has two radial node lines and three angular node lines, and the same natural coordinates $(r,s)$ are used for the reference geometry and the small-displacement interpolation.}
+  \caption{Six-node annular-sector prototype and unit natural coordinate domain. The physical element has two radial node lines and three angular node lines.}
   \label{fig:natural_sector_mapping}
 \end{figure}
 
-For a two-dimensional annular sector plate, the geometric notation follows Fig.~\ref{fig:intro_coordinate_definition}:
+Let
 \begin{equation}
-  \phi=\theta_e-\theta_s, \qquad
+  \phi=\theta_e-\theta_s,
+  \qquad
   \Delta R=R_o-R_i .
 \end{equation}
-With $R(r)=R_i+\Delta R\,r$ and $\theta(s)=\theta_s+\phi s$, the in-plane Cartesian coordinates are
+With
 \begin{equation}
-  x=x_c+R(r)\cos\theta(s), \qquad
+  R(r)=R_i+\Delta R\,r,
+  \qquad
+  \theta(s)=\theta_s+\phi s,
+\end{equation}
+the exact annular-sector mapping is
+\begin{equation}
+  x=x_c+R(r)\cos\theta(s),
+  \qquad
   y=y_c+R(r)\sin\theta(s).
   \label{eq:cylindrical_to_cartesian_mapping}
 \end{equation}
-Here $(x_c,y_c)$ is the center of the circular sector in the global Cartesian coordinate system. In the numerical examples below, the sector center is taken as the origin unless otherwise stated.
+Here $(x_c,y_c)$ is the center of the circular sector in the global Cartesian coordinate system.
 
-The geometry interpolation of the two-dimensional trigonometric annular-sector element is written as
+The finite element interpolation is written in the standard isoparametric form
 \begin{equation}
   \mathbf{x}(r,s)
   =
@@ -84,10 +93,10 @@ The geometry interpolation of the two-dimensional trigonometric annular-sector e
   \mathbf{x}_i=
   \begin{bmatrix}
     x_i & y_i
-  \end{bmatrix}^{T},
+  \end{bmatrix}^{T}.
   \label{eq:generic_reference_interpolation_2d}
 \end{equation}
-where $\mathbf{x}_i$ is the position vector of node $i$ in the global Cartesian coordinate system defined by the unit vectors $\mathbf{i}_x$ and $\mathbf{i}_y$. The scalar function $h_i(r,s)$ is the interpolation weight associated with node $i$: it equals one at node $i$, vanishes at the other nodes, and the set of all $h_i$ satisfies partition of unity. The same weights are used for both reference geometry and small-displacement interpolation, so the corresponding small-displacement vector field is
+The same shape functions interpolate the small-displacement field,
 \begin{equation}
   \mathbf{u}(r,s)
   =
@@ -106,27 +115,24 @@ where $\mathbf{x}_i$ is the position vector of node $i$ in the global Cartesian 
   \end{bmatrix}.
   \label{eq:generic_displacement_interpolation_2d}
 \end{equation}
-For the proposed two-dimensional sector prototype, $n=6$ and the functions $h_i$ are radial-linear and angular-trigonometric sector shape functions, defined below. They are constructed so that the interpolated reference coordinates in Eq.~\eqref{eq:generic_reference_interpolation_2d} coincide with Eq.~\eqref{eq:cylindrical_to_cartesian_mapping}.
 
-The solid extension adds the axial natural coordinate $t$, with $0\leq t\leq1$, and the axial displacement component $w$. The physical cylindrical coordinates are denoted by $(R,\theta,z)$, where $R$ is the physical radius. Engineering shear strains are used in the infinitesimal strain vector, and all integrations are performed over the undeformed reference geometry. The circular-coordinate basis defines the undeformed reference sector and the admissible small-displacement field; the present paper does not update the geometry during the analysis and does not introduce a finite-deformation formulation.
-
-\subsection{Trigonometric Angular Interpolation}
+\subsection{Trigonometric Angular Basis}
 
 The angular direction is represented by three nodes,
 \begin{equation}
-  s_1=0, \qquad s_2=\frac{1}{2}, \qquad s_3=1,
+  s_1=0,\qquad s_2=\frac{1}{2},\qquad s_3=1,
 \end{equation}
-corresponding to
+with corresponding physical angles
 \begin{equation}
-  \theta_1=\theta_s, \qquad
-  \theta_2=\theta_s+\frac{\phi}{2}, \qquad
+  \theta_1=\theta_s,\qquad
+  \theta_2=\theta_s+\frac{\phi}{2},\qquad
   \theta_3=\theta_e .
 \end{equation}
-Let the local angular coordinate measured from the middle angular node be
+Let
 \begin{equation}
   \bar{\eta}(s)=\phi\left(s-\frac{1}{2}\right).
 \end{equation}
-The three trigonometric angular functions are defined as
+The angular shape functions are
 \begin{align}
   \Psi_1(s)
   &=
@@ -138,14 +144,13 @@ The three trigonometric angular functions are defined as
     \frac{\sin\bar{\eta}}
          {\sin\left(\phi/2\right)}
   \right],
-  \nonumber \\
+  \nonumber\\
   \Psi_2(s)
   &=
   1-
   \frac{\sin^2\left(\bar{\eta}/2\right)}
        {\sin^2\left(\phi/4\right)},
-  \label{eq:trig_angular_basis}
-  \\
+  \label{eq:trig_angular_basis}\\
   \Psi_3(s)
   &=
   \frac{1}{2}
@@ -158,432 +163,82 @@ The three trigonometric angular functions are defined as
   \right].
   \nonumber
 \end{align}
-This sine-only form is algebraically equivalent to the corresponding cosine form through the identity $1-\cos x=2\sin^2(x/2)$. The formula is well defined for nondegenerate sectors for which the three angular node lines are distinct.
-These functions satisfy the nodal interpolation property
+The functions satisfy the nodal property $\Psi_b(s_c)=\delta_{bc}$ and the partition of unity
 \begin{equation}
-  \Psi_b(s_c)
-  =
-  \delta_{bc},
-  \qquad b,c=1,2,3,
-\end{equation}
-where $\delta_{bc}$ is the Kronecker delta. They also satisfy the partition of unity condition
-\begin{equation}
-  \sum_{b=1}^{3}\Psi_b(s)=1,
+  \sum_{b=1}^{3}\Psi_b(s)=1.
   \label{eq:trig_partition_unity}
 \end{equation}
-and are not a polynomial Lagrange basis in the angular coordinate.
 
 \begin{figure}[H]
   \centering
   \includegraphics[width=0.62\textwidth]{../output/trig_sector_candidate/trig_angular_basis_only.pdf}
-  \caption{Trigonometric angular shape functions for a representative sector angle $\phi=\pi/2$. The functions $\Psi_b(s)$ satisfy the nodal shape-function property and partition of unity in the angular direction.}
+  \caption{Trigonometric angular shape functions for $\phi=\pi/2$. The functions satisfy the nodal property and partition of unity in the angular direction.}
   \label{fig:trig_angular_shape_functions}
 \end{figure}
 
-The reason for using the trigonometric basis is the following coordinate-reproduction condition. Since the exact mapping in Eq.~\eqref{eq:cylindrical_to_cartesian_mapping} contains $\cos\theta(s)$ and $\sin\theta(s)$, the angular interpolation is required to reproduce these two functions exactly:
+The defining property is exact circular-coordinate reproduction:
 \begin{equation}
   \sum_{b=1}^{3}\Psi_b(s)\cos\theta_b=\cos\theta(s),
   \qquad
   \sum_{b=1}^{3}\Psi_b(s)\sin\theta_b=\sin\theta(s).
   \label{eq:trig_basis_reproduces_circle}
 \end{equation}
-Together with the partition of unity in Eq.~\eqref{eq:trig_partition_unity}, this condition means that the interpolation space contains the angular functions required by the exact circular geometry. This is the step that distinguishes the present basis from a polynomial angular interpolation in $s$. In the angular-basis ablation in Section~\ref{sec:fundamental_properties}, the circular reproduction error is finite for the linear and quadratic polynomial angular bases but is at round-off level for the trigonometric basis.
+This property is not satisfied by a polynomial angular basis of the same three-node topology. It is the reason the element can preserve circular geometry and reproduce Cartesian affine fields over the circular sector.
 
-\subsection{Small-Strain Form and Consistency Requirement}
+\subsection{Six-Node Trigonometric Annular-Sector Element}
 
-For the three-dimensional solid extension, let $\mathbf{q}=[r\ s\ t]^T$. With the same shape functions used for geometry and displacement interpolation, the element displacement vector is collected as
+The radial interpolation functions are
 \begin{equation}
-  \mathbf{U}_e
-  =
-  \begin{bmatrix}
-    \mathbf{u}_1^{T} &
-    \mathbf{u}_2^{T} &
-    \cdots &
-    \mathbf{u}_{n}^{T}
-  \end{bmatrix}^{T}.
-\end{equation}
-The strain measure used throughout is the infinitesimal Cartesian strain. In vector form, engineering shear strains are used: the two-dimensional prototype uses $\boldsymbol{\varepsilon}_p=[\varepsilon_{xx}\ \varepsilon_{yy}\ \gamma_{xy}]^T$, and the solid element uses $\boldsymbol{\varepsilon}=[\varepsilon_{xx}\ \varepsilon_{yy}\ \varepsilon_{zz}\ \gamma_{xy}\ \gamma_{yz}\ \gamma_{zx}]^T$, where $\gamma_{ij}=2\varepsilon_{ij}$ for $i\ne j$. The infinitesimal strain-displacement relation has the standard form
-\begin{equation}
-  \boldsymbol{\varepsilon}^{h}
-  =
-  \mathbf{B}\mathbf{U}_e ,
-  \label{eq:standard_strain_displacement_relation}
-\end{equation}
-and the element stiffness matrix is
-\begin{equation}
-  \mathbf{K}_e
-  =
-  \int_{\Omega_e}
-  \mathbf{B}^{T}
-  \mathbf{D}
-  \mathbf{B}
-  \,d\Omega
-  =
-  \int_{\hat{\Omega}}
-  \mathbf{B}^{T}(\mathbf{q})
-  \mathbf{D}
-  \mathbf{B}(\mathbf{q})
-  J(\mathbf{q})
-  \,d\hat{\Omega},
-  \label{eq:standard_element_stiffness}
-\end{equation}
-where $\Omega_e$ is the physical element domain, $\hat{\Omega}$ is the natural-coordinate domain, $\mathbf{B}$ is the strain-displacement matrix, $J=\det(\partial \mathbf{x}/\partial \mathbf{q})$, and $\mathbf{D}$ is the material matrix.
-
-For a geometry-fitted element, the central consistency issue is whether the same interpolation space contains the Cartesian affine fields associated with rigid-body motion and constant strain. In practice, the shape functions used for both geometry and displacement interpolation must reproduce $1$, $x$, $y$, and $z$ over the reference geometry. The next subsection proves that this condition holds for the proposed sector interpolation.
-
-\subsection{Affine Completeness}
-\label{sec:affine_completeness_formulation}
-
-\noindent\textbf{Proposition 1 (Affine completeness over a circular sector).}
-If the angular interpolation reproduces $1$, $\cos\theta$, and $\sin\theta$, then the tensor-product interpolation contains $1$, $x$, $y$, and $z$ over the circular sector. Therefore any Cartesian affine displacement field is represented exactly.
-
-\medskip
-\noindent\textit{Proof.}
-For the tensor-product shape functions used in the solid sector, the angular functions reproduce $1$, $\cos\theta$, and $\sin\theta$, and the radial and axial factors are linear. Hence the three-dimensional shape functions satisfy
-\begin{equation}
-  \sum_{A=1}^{12} h_A = 1,
+  L_1(r)=1-r,
   \qquad
-  \sum_{A=1}^{12} h_A x_A = x(r,s,t),
-  \qquad
-  \sum_{A=1}^{12} h_A y_A = y(r,s,t),
-  \qquad
-  \sum_{A=1}^{12} h_A z_A = z(r,s,t).
-  \label{eq:coordinate_reproduction_3d}
+  L_2(r)=r .
 \end{equation}
-Thus the scalar functions $1$, $x$, $y$, and $z$ are contained in the interpolation space over the exact annular sector geometry. Consider a Cartesian affine displacement field
-\begin{equation}
-  \mathbf{u}^{a}(\mathbf{x})=\mathbf{A}\mathbf{x}+\mathbf{b},
-  \label{eq:cartesian_affine_displacement}
-\end{equation}
-where $\mathbf{A}$ is a constant $3\times3$ matrix and $\mathbf{b}$ is a constant vector. If the nodal displacements are assigned as
-\begin{equation}
-  \mathbf{u}_A=\mathbf{A}\mathbf{x}_A+\mathbf{b},
-\end{equation}
-then the interpolated displacement is
-\begin{equation}
-  \sum_{A=1}^{12}h_A\mathbf{u}_A
-  =
-  \mathbf{A}\sum_{A=1}^{12}h_A\mathbf{x}_A
-  +
-  \mathbf{b}\sum_{A=1}^{12}h_A
-  =
-  \mathbf{A}\mathbf{x}(r,s,t)+\mathbf{b}.
-  \label{eq:affine_reproduction_proof}
-\end{equation}
-Therefore Cartesian rigid translations, infinitesimal rigid rotations, and constant Cartesian strain fields are exactly represented. Rigid translations correspond to $\mathbf{A}=\mathbf{0}$, infinitesimal rigid rotations to skew-symmetric $\mathbf{A}$, and constant strain states to the symmetric part of $\mathbf{A}$. \hfill$\square$
-
-\begin{figure}[htbp]
-  \centering
-  \includegraphics[width=0.90\textwidth]{../output/trig_sector_candidate/coordinate_to_affine_flow.pdf}
-  \caption{Proposition-level logic of the formulation. Exact reproduction of $1$, $\cos\theta$, and $\sin\theta$ implies exact reproduction of $x$, $y$, and $z$ on the circular sector; this places $\{1,x,y,z\}$ in the interpolation space, so Cartesian affine displacement fields include rigid rotations and constant-strain patches.}
-  \label{fig:coordinate_to_affine_flow}
-\end{figure}
-
-\begin{figure}[htbp]
-  \centering
-  \includegraphics[width=0.90\textwidth]{../output/trig_sector_candidate/affine_completeness_demo.pdf}
-  \caption{Patch consistency recovery. The lower-order exact-geometry sector baseline fails the Cartesian rigid-rotation and constant-strain diagnostics, whereas the trigonometric twelve-node sector passes both checks to numerical precision.}
-  \label{fig:affine_completeness_demo}
-\end{figure}
-
-\subsection{Six-Node Sector Prototype}
-
-Let
-\begin{equation}
-  L_1(r)=1-r, \qquad L_2(r)=r
-\end{equation}
-be the radial interpolation functions. The two-dimensional annular sector shape functions are
+The six shape functions are the tensor products
 \begin{equation}
   h_{ab}(r,s)=L_a(r)\Psi_b(s),
   \qquad
   a=1,2,\quad b=1,2,3 .
   \label{eq:trig_2d_shape_product}
 \end{equation}
-The single node index $A$ used below follows the ordering of the radial-angular pair $(a,b)$ given next.
-With the node ordering
+For use in Eq.~\eqref{eq:generic_reference_interpolation_2d}, the nodal functions are numbered as
 \begin{equation}
-  (1,2,3,4,5,6)
-  =
-  \left[
-  (R_i,\theta_1),\,
-  (R_o,\theta_1),\,
-  (R_i,\theta_2),\,
-  (R_o,\theta_2),\,
-  (R_i,\theta_3),\,
-  (R_o,\theta_3)
-  \right],
+  \begin{array}{c|cccccc}
+    i       & 1 & 2 & 3 & 4 & 5 & 6 \\
+    \hline
+    (a,b)   & (1,1) & (2,1) & (1,2) & (2,2) & (1,3) & (2,3) \\
+    (R,\theta) &
+    (R_i,\theta_1) &
+    (R_o,\theta_1) &
+    (R_i,\theta_2) &
+    (R_o,\theta_2) &
+    (R_i,\theta_3) &
+    (R_o,\theta_3)
+  \end{array}
+  \label{eq:six_node_2d_ordering}
 \end{equation}
-the Cartesian coordinates can be interpolated from the physical nodal coordinates as
-\begin{equation}
-  \mathbf{x}(r,s)=\sum_{A=1}^{6}h_A(r,s)\mathbf{x}_A .
-\end{equation}
-Using Eq.~\eqref{eq:trig_basis_reproduces_circle}, this interpolation gives exactly
-\begin{equation}
-  x(r,s)=x_c+R(r)\cos\theta(s), \qquad
-  y(r,s)=y_c+R(r)\sin\theta(s).
-\end{equation}
-Therefore, the same shape functions that interpolate the displacement field also reproduce the circular geometry.
+where $h_i(r,s)\equiv h_{ab}(r,s)$ according to the corresponding pair $(a,b)$.
 
-For the in-plane plate problem, the nodal displacement vector is
-\begin{equation}
-  \mathbf{u}_A =
-  \begin{bmatrix}
-    u_A & v_A
-  \end{bmatrix}^{T},
-\end{equation}
-and the displacement interpolation is
-\begin{equation}
-  \mathbf{u}(r,s)
-  =
-  \sum_{A=1}^{6}h_A(r,s)\mathbf{u}_A .
-  \label{eq:trig_plate_displacement_interpolation}
-\end{equation}
+Substitution of Eq.~\eqref{eq:trig_2d_shape_product} into Eq.~\eqref{eq:generic_reference_interpolation_2d} recovers Eq.~\eqref{eq:cylindrical_to_cartesian_mapping} exactly. Thus the geometry and displacement interpolation are compatible with the same circular-coordinate basis.
+
+\subsection{Small-Strain Matrix and Stiffness}
+
 The in-plane engineering strain vector is
 \begin{equation}
-  \boldsymbol{\varepsilon}_{p}
+  \boldsymbol{\varepsilon}
   =
   \begin{bmatrix}
     \varepsilon_{xx} & \varepsilon_{yy} & \gamma_{xy}
   \end{bmatrix}^{T}
   =
-  \mathbf{B}_{p}\mathbf{U}_{e,p},
+  \mathbf{B}\mathbf{U}_{e},
   \label{eq:trig_plate_strain}
 \end{equation}
 where
 \begin{equation}
-  \mathbf{U}_{e,p}
+  \mathbf{U}_{e}
   =
   \begin{bmatrix}
     u_1 & v_1 & \cdots & u_6 & v_6
-  \end{bmatrix}^{T}.
-\end{equation}
-The two-dimensional strain-displacement matrix is assembled as
-\begin{equation}
-  \mathbf{B}_{p}
-  =
-  \begin{bmatrix}
-    \mathbf{B}_{p1} & \mathbf{B}_{p2} & \cdots & \mathbf{B}_{p6}
-  \end{bmatrix},
-\end{equation}
-with
-\begin{equation}
-  \mathbf{B}_{pA}
-  =
-  \begin{bmatrix}
-    h_{A,x} & 0 \\
-    0 & h_{A,y} \\
-    h_{A,y} & h_{A,x}
-  \end{bmatrix}.
-  \label{eq:trig_plate_Bi_matrix}
-\end{equation}
-Here a comma followed by a coordinate denotes Cartesian differentiation, for example $h_{A,x}=\partial h_A/\partial x$.
-For plane-stress elasticity,
-\begin{equation}
-  \mathbf{D}_{p}
-  =
-  \frac{E}{1-\nu^2}
-  \begin{bmatrix}
-    1 & \nu & 0 \\
-    \nu & 1 & 0 \\
-    0 & 0 & \dfrac{1-\nu}{2}
-  \end{bmatrix}.
-  \label{eq:plane_stress_D}
-\end{equation}
-Here $E$ is Young's modulus and $\nu$ is Poisson's ratio. For a plate thickness $t_p$, the two-dimensional element stiffness matrix is
-\begin{equation}
-  \mathbf{K}_{e,p}
-  =
-  t_p
-  \int_{0}^{1}
-  \int_{0}^{1}
-  \mathbf{B}_{p}^{T}(r,s)
-  \mathbf{D}_{p}
-  \mathbf{B}_{p}(r,s)
-  \Delta R\,\phi R(r)
-  \,dr\,ds .
-  \label{eq:trig_plate_stiffness}
-\end{equation}
-This plate element is the conceptual prototype of the formulation. It shows the geometry-compatible angular interpolation before the additional axial coordinate, three-dimensional strain vector, and pressure surface integration are introduced.
-
-\subsection{Twelve-Node Solid Extension}
-
-The three-dimensional solid is obtained by adding the linear axial coordinate to the plate prototype. Let $z_b$ and $z_t$ be the bottom and top coordinates and let
-\begin{equation}
-  L_z=z_t-z_b, \qquad z(t)=z_b+L_z t .
-\end{equation}
-The full solid mapping is therefore
-\begin{equation}
-  x=x_c+R(r)\cos\theta(s), \qquad
-  y=y_c+R(r)\sin\theta(s), \qquad
-  z=z_b+L_z t .
-  \label{eq:solid_cylindrical_to_cartesian_mapping}
-\end{equation}
-The axial interpolation functions are
-\begin{equation}
-  M_1(t)=1-t, \qquad M_2(t)=t .
-\end{equation}
-The twelve shape functions are
-\begin{equation}
-  h_{abc}(r,s,t)=L_a(r)\Psi_b(s)M_c(t),
-  \qquad
-  a=1,2,\quad b=1,2,3,\quad c=1,2 .
-  \label{eq:trig_3d_shape_product}
-\end{equation}
-The node ordering is given in Table~\ref{tab:trig_sector_node_order}. Nodes 1--6 are located on the bottom face and nodes 7--12 are located on the top face.
-
-\begin{table}[htbp]
-  \centering
-  \caption{Node ordering of the twelve-node trigonometric annular sector solid element.}
-  \label{tab:trig_sector_node_order}
-  \begin{tabular}{c c c c c}
-    \hline
-    Node & $r$ & $s$ & $t$ & Physical location \\
-    \hline
-    1  & 0 & 0       & 0 & $(R_i,\theta_1,z_b)$ \\
-    2  & 1 & 0       & 0 & $(R_o,\theta_1,z_b)$ \\
-    3  & 0 & $1/2$   & 0 & $(R_i,\theta_2,z_b)$ \\
-    4  & 1 & $1/2$   & 0 & $(R_o,\theta_2,z_b)$ \\
-    5  & 0 & 1       & 0 & $(R_i,\theta_3,z_b)$ \\
-    6  & 1 & 1       & 0 & $(R_o,\theta_3,z_b)$ \\
-    7  & 0 & 0       & 1 & $(R_i,\theta_1,z_t)$ \\
-    8  & 1 & 0       & 1 & $(R_o,\theta_1,z_t)$ \\
-    9  & 0 & $1/2$   & 1 & $(R_i,\theta_2,z_t)$ \\
-    10 & 1 & $1/2$   & 1 & $(R_o,\theta_2,z_t)$ \\
-    11 & 0 & 1       & 1 & $(R_i,\theta_3,z_t)$ \\
-    12 & 1 & 1       & 1 & $(R_o,\theta_3,z_t)$ \\
-    \hline
-  \end{tabular}
-\end{table}
-
-\begin{figure}[htbp]
-  \centering
-  \includegraphics[width=0.98\textwidth]{../output/trig_sector_candidate/trig_solid_element_3d.pdf}
-  \caption{Construction of the twelve-node solid sector. The six-node annular sector prototype is extruded by the axial factor $M_c(t)$ to form the tensor-product interpolation $h_{abc}=L_a(r)\Psi_b(s)M_c(t)$, which is then mapped to the physical annular sector solid.}
-  \label{fig:trig_solid_element_3d}
-\end{figure}
-
-A radial-quadratic extension is also used in the convergence assessment to check whether the nearly flat angular-refinement curves of the twelve-node element are caused by radial interpolation saturation. Let
-\begin{equation}
-  Q_1(r)=2\left(r-\frac{1}{2}\right)(r-1),\qquad
-  Q_2(r)=4r(1-r),\qquad
-  Q_3(r)=2r\left(r-\frac{1}{2}\right).
-  \label{eq:quadratic_radial_basis}
-\end{equation}
-Replacing $L_a(r)$ by $Q_a(r)$ in Eq.~\eqref{eq:trig_3d_shape_product} gives
-\begin{equation}
-  h_{abc}^{(18)}(r,s,t)=Q_a(r)\Psi_b(s)M_c(t),
-  \qquad
-  a=1,2,3,\quad b=1,2,3,\quad c=1,2 .
-  \label{eq:trig18_shape_product}
-\end{equation}
-This eighteen-node variant, denoted by trig18, preserves the same circular-coordinate reproduction in the angular direction while enriching the radial interpolation. It is not introduced as a separate general-purpose element family; it is used below as a diagnostic extension to test the radial-error limitation of trig12.
-
-Let
-\begin{equation}
-  \mathbf{u}_A =
-  \begin{bmatrix}
-    u_A & v_A & w_A
-  \end{bmatrix}^{T}
-\end{equation}
-be the global Cartesian displacement vector at node $A$. The displacement interpolation is
-\begin{equation}
-  \mathbf{u}(r,s,t)
-  =
-  \sum_{A=1}^{12}h_A(r,s,t)\mathbf{u}_A .
-  \label{eq:trig_sector_displacement_interpolation}
-\end{equation}
-
-\subsection{Jacobian and Strain-Displacement Matrix}
-
-The geometry generated by Eq.~\eqref{eq:trig_3d_shape_product} is identical to the cylindrical mapping in Eq.~\eqref{eq:solid_cylindrical_to_cartesian_mapping}. It is useful to introduce the covariant geometry vectors
-\begin{equation}
-  \mathbf{g}_r=\frac{\partial\mathbf{x}}{\partial r},
-  \qquad
-  \mathbf{g}_s=\frac{\partial\mathbf{x}}{\partial s},
-  \qquad
-  \mathbf{g}_t=\frac{\partial\mathbf{x}}{\partial t}.
-  \label{eq:sector_covariant_vectors}
-\end{equation}
-For the circular sector mapping,
-\begin{equation}
-  \mathbf{g}_r=
-  \begin{bmatrix}
-    \Delta R\cos\theta & \Delta R\sin\theta & 0
-  \end{bmatrix}^{T},
-  \qquad
-  \mathbf{g}_s=
-  \begin{bmatrix}
-    -R\phi\sin\theta & R\phi\cos\theta & 0
-  \end{bmatrix}^{T},
-  \qquad
-  \mathbf{g}_t=
-  \begin{bmatrix}
-    0 & 0 & L_z
-  \end{bmatrix}^{T}.
-  \label{eq:sector_covariant_vectors_explicit}
-\end{equation}
-Therefore, the Jacobian matrix can be written as
-\begin{equation}
-  \mathbf{J}
-  =
-  \frac{\partial\mathbf{x}}{\partial\mathbf{q}}
-  =
-  \begin{bmatrix}
-    \mathbf{g}_r & \mathbf{g}_s & \mathbf{g}_t
-  \end{bmatrix}
-  =
-  \begin{bmatrix}
-    \Delta R\cos\theta & -R\phi\sin\theta & 0 \\
-    \Delta R\sin\theta &  R\phi\cos\theta & 0 \\
-    0             &  0               & L_z
-  \end{bmatrix},
-  \label{eq:sector_jacobian}
-\end{equation}
-with
-\begin{equation}
-  J=\det(\mathbf{J})=\Delta R\,\phi L_z R(r).
-  \label{eq:sector_det_jacobian}
-\end{equation}
-For a valid annular sector element, $R_i>0$, $\Delta R>0$, $\phi>0$, and $L_z>0$, and hence $J>0$.
-
-The derivatives of the shape functions with respect to Cartesian coordinates are obtained from
-\begin{equation}
-  \nabla_{\mathbf{x}}h_A
-  =
-  \mathbf{J}^{-T}
-  \nabla_{\mathbf{q}}h_A,
-  \qquad
-  \nabla_{\mathbf{q}}h_A
-  =
-  \begin{bmatrix}
-    h_{A,r} & h_{A,s} & h_{A,t}
-  \end{bmatrix}^{T}.
-\end{equation}
-The infinitesimal strain vector is written in engineering notation as
-\begin{equation}
-  \boldsymbol{\varepsilon}
-  =
-  \begin{bmatrix}
-    \varepsilon_{xx} &
-    \varepsilon_{yy} &
-    \varepsilon_{zz} &
-    \gamma_{xy} &
-    \gamma_{yz} &
-    \gamma_{zx}
-  \end{bmatrix}^{T}.
-\end{equation}
-The strain-displacement relation is
-\begin{equation}
-  \boldsymbol{\varepsilon}=\mathbf{B}\mathbf{U}_e,
-\end{equation}
-where
-\begin{equation}
-  \mathbf{U}_e =
-  \begin{bmatrix}
-    \mathbf{u}_1^T &
-    \mathbf{u}_2^T &
-    \cdots &
-    \mathbf{u}_{12}^T
   \end{bmatrix}^{T}.
 \end{equation}
 The strain-displacement matrix is assembled as
@@ -591,144 +246,96 @@ The strain-displacement matrix is assembled as
   \mathbf{B}
   =
   \begin{bmatrix}
-    \mathbf{B}_1 & \mathbf{B}_2 & \cdots & \mathbf{B}_{12}
+    \mathbf{B}_{1} &
+    \mathbf{B}_{2} &
+    \cdots &
+    \mathbf{B}_{6}
   \end{bmatrix},
 \end{equation}
 with
 \begin{equation}
-  \mathbf{B}_A =
+  \mathbf{B}_{i}
+  =
   \begin{bmatrix}
-    h_{A,x} & 0       & 0       \\
-    0       & h_{A,y} & 0       \\
-    0       & 0       & h_{A,z} \\
-    h_{A,y} & h_{A,x} & 0       \\
-    0       & h_{A,z} & h_{A,y} \\
-    h_{A,z} & 0       & h_{A,x}
+    h_{i,x} & 0 \\
+    0 & h_{i,y} \\
+    h_{i,y} & h_{i,x}
   \end{bmatrix}.
-  \label{eq:sector_Bi_matrix}
+  \label{eq:trig_plate_Bi_matrix}
 \end{equation}
-
-\subsection{Stiffness Matrix and Pressure Loading}
-
-For a linear elastic material,
+For plane-stress elasticity,
 \begin{equation}
-  \boldsymbol{\sigma}=\mathbf{D}\boldsymbol{\varepsilon},
-\end{equation}
-where
-\begin{equation}
-  \boldsymbol{\sigma}
+  \mathbf{C}
   =
+  \frac{E}{1-\nu^2}
   \begin{bmatrix}
-    \sigma_{xx} &
-    \sigma_{yy} &
-    \sigma_{zz} &
-    \tau_{xy} &
-    \tau_{yz} &
-    \tau_{zx}
-  \end{bmatrix}^{T}.
-\end{equation}
-For isotropic elasticity,
-\begin{equation}
-  \mathbf{D}
-  =
-  \frac{E}{(1+\nu)(1-2\nu)}
-  \begin{bmatrix}
-    1-\nu & \nu   & \nu   & 0 & 0 & 0 \\
-    \nu   & 1-\nu & \nu   & 0 & 0 & 0 \\
-    \nu   & \nu   & 1-\nu & 0 & 0 & 0 \\
-    0 & 0 & 0 & \dfrac{1-2\nu}{2} & 0 & 0 \\
-    0 & 0 & 0 & 0 & \dfrac{1-2\nu}{2} & 0 \\
-    0 & 0 & 0 & 0 & 0 & \dfrac{1-2\nu}{2}
+    1 & \nu & 0 \\
+    \nu & 1 & 0 \\
+    0 & 0 & \dfrac{1-\nu}{2}
   \end{bmatrix}.
-  \label{eq:isotropic_3d_D}
+  \label{eq:plane_stress_C}
 \end{equation}
-The element stiffness matrix is
+The Jacobian determinant for Eq.~\eqref{eq:cylindrical_to_cartesian_mapping} is
 \begin{equation}
-  \mathbf{K}_e
+  J(r,s)
   =
-  \int_{0}^{1}
-  \int_{0}^{1}
-  \int_{0}^{1}
-  \mathbf{B}^{T}(r,s,t)
-  \mathbf{D}
-  \mathbf{B}(r,s,t)
-  \Delta R\,\phi L_z R(r)
-  \,dr\,ds\,dt .
-  \label{eq:sector_stiffness}
+  \det
+  \frac{\partial(x,y)}{\partial(r,s)}
+  =
+  \Delta R\,\phi R(r).
+  \label{eq:trig_plate_jacobian}
 \end{equation}
-In the numerical implementation, Eq.~\eqref{eq:sector_stiffness} is evaluated by Gauss quadrature over the unit cube.
+For an out-of-plane thickness $\tau$, the element stiffness matrix is
+\begin{equation}
+  \mathbf{K}_{e}
+  =
+  \tau
+  \int_{0}^{1}
+  \int_{0}^{1}
+  \mathbf{B}^{T}(r,s)
+  \mathbf{C}
+  \mathbf{B}(r,s)
+  J(r,s)
+  \,dr\,ds .
+  \label{eq:trig_plate_stiffness}
+\end{equation}
 
-The assembled linear equilibrium equation is written as
+\subsection{Affine Completeness}
+\label{sec:affine_completeness_formulation}
+
+\noindent\textbf{Proposition 1 (Affine completeness over a circular sector).}
+If the angular interpolation reproduces $1$, $\cos\theta$, and $\sin\theta$, then the two-dimensional interpolation contains $1$, $x$, and $y$ over the circular sector. Therefore any Cartesian affine displacement field is represented exactly.
+
+\medskip
+\noindent\textit{Proof.}
+The radial functions reproduce $1$ and $R(r)$, and the angular functions reproduce $1$, $\cos\theta$, and $\sin\theta$. Hence
 \begin{equation}
-  \mathbf{K}\mathbf{U}
-  =
-  \mathbf{F},
+  \sum_{i=1}^{6}h_i=1,
   \qquad
-  \mathbf{K}
-  =
-  \mathop{\mathrm{A}}_{e=1}^{n_{\mathrm{el}}}
-  \mathbf{K}_e,
+  \sum_{i=1}^{6}h_i x_i=x(r,s),
   \qquad
-  \mathbf{F}
+  \sum_{i=1}^{6}h_i y_i=y(r,s).
+  \label{eq:coordinate_reproduction_2d}
+\end{equation}
+Consider the Cartesian affine displacement field
+\begin{equation}
+  \mathbf{u}^{a}(\mathbf{x})=\mathbf{A}\mathbf{x}+\mathbf{b},
+  \label{eq:cartesian_affine_displacement_2d}
+\end{equation}
+where $\mathbf{A}$ is a constant $2\times2$ matrix and $\mathbf{b}$ is a constant vector. If the nodal displacements are sampled from this field, $\mathbf{u}_i=\mathbf{A}\mathbf{x}_i+\mathbf{b}$, then
+\begin{equation}
+  \sum_{i=1}^{6}h_i\mathbf{u}_i
   =
-  \mathop{\mathrm{A}}_{e=1}^{n_{\mathrm{el}}}
-  \mathbf{f}_e ,
-  \label{eq:assembled_equilibrium}
-\end{equation}
-where $\mathbf{U}$ and $\mathbf{F}$ are the global displacement and force vectors, $n_{\mathrm{el}}$ is the number of elements, and $\mathrm{A}$ denotes the standard finite element assembly operator.
-
-For internal pressure on the inner cylindrical surface, $r=0$ and $R=R_i$. The radial unit vector is
-\begin{equation}
-  \mathbf{e}_R(s)
+  \mathbf{A}\sum_{i=1}^{6}h_i\mathbf{x}_i
+  +
+  \mathbf{b}\sum_{i=1}^{6}h_i
   =
-  \begin{bmatrix}
-    \cos\theta(s) &
-    \sin\theta(s) &
-    0
-  \end{bmatrix}^{T},
+  \mathbf{A}\mathbf{x}(r,s)+\mathbf{b}.
+  \label{eq:affine_reproduction_proof_2d}
 \end{equation}
-and the pressure traction is
-\begin{equation}
-  \mathbf{t}_p(s)=p\mathbf{e}_R(s).
-\end{equation}
-Here $p$ is the scalar internal pressure magnitude, taken positive in the outward radial direction in the reference configuration.
-The surface measure is
-\begin{equation}
-  d\Gamma=R_i\phi L_z\,ds\,dt .
-\end{equation}
-The consistent pressure load vector is
-\begin{equation}
-  \mathbf{f}_e^p
-  =
-  \int_{0}^{1}
-  \int_{0}^{1}
-  \mathbf{H}^{T}(0,s,t)
-  p\mathbf{e}_R(s)
-  R_i\phi L_z
-  \,ds\,dt,
-  \label{eq:sector_pressure_load}
-\end{equation}
-where
-\begin{equation}
-  \mathbf{H}
-  =
-  \begin{bmatrix}
-    h_1\mathbf{I}_3 &
-    h_2\mathbf{I}_3 &
-    \cdots &
-    h_{12}\mathbf{I}_3
-  \end{bmatrix}.
-\end{equation}
-Here $\mathbf{H}$ is the displacement interpolation matrix assembled from the shape functions $h_A$, and $\mathbf{I}_3$ is the $3\times3$ identity matrix.
-Because the angular basis is trigonometric rather than polynomial, the quadrature rule should be stated explicitly. Unless otherwise noted, the stiffness matrix is evaluated using a $4\times4\times4$ Gauss rule in $(r,s,t)$, and the inner pressure load is evaluated using a $4\times4$ Gauss rule in $(s,t)$. A quadrature sensitivity check is reported in Section~\ref{sec:robustness_checks}.
+Thus rigid translations, infinitesimal in-plane rigid rotation, and constant Cartesian strain fields are exactly represented. \hfill$\square$
 
-\begin{figure}[htbp]
-  \centering
-  \includegraphics[width=0.92\textwidth]{../output/trig_sector_candidate/quadrature_points_trig12.pdf}
-  \caption{Numerical integration points used for the trigonometric solid sector formulation. The stiffness matrix is integrated with a $4\times4\times4$ Gauss rule in the natural coordinates, and the inner pressure load is integrated with a $4\times4$ rule on the $r=0$ surface.}
-  \label{fig:quadrature_points_trig12}
-\end{figure}
+\subsection{Scope}
+\label{sec:scope_limitations}
 
-\subsection{Scope and Limitations}
-
-The trigonometric sector element is geometry dependent because the angular functions in Eq.~\eqref{eq:trig_angular_basis} depend on the element angle $\phi$. This is intentional. The element is designed for cylindrical and annular sector domains where circular geometry is part of the element definition. It should therefore be regarded as a geometry-fitted sector element, not as a general-purpose hexahedral element for arbitrary distorted three-dimensional meshes. The formulation is also limited to small displacements, infinitesimal strains, and linear elastic material response. Large rotations, finite strains, contact, plasticity, and updated-geometry pressure loading are outside the present formulation. The eight-node cylindrical-coordinate sector formulation is retained in the numerical section as a baseline to show the effect of replacing the polynomial angular interpolation by the trigonometric angular interpolation.
+The basic element is geometry-fitted. The trigonometric functions depend on the sector angle $\phi$, and the formulation is intended for annular sector meshes with circular boundaries. It is not a general-purpose replacement for arbitrary distorted quadrilateral elements. The present paper also does not claim a finite-deformation formulation, a shell formulation, or a three-dimensional solid element. Those extensions require separate kinematic and numerical checks.
