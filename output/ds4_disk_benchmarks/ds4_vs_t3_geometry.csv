@@ -1,0 +1,3 @@
+model,nodes,elements,boundary,area_error,sagitta_error,energy_error
+DS4,4,1,exact circular arc,0.0,0.0,2.470409856052066e-16
+two T3 fan,4,2,two straight chords,0.3633802276324186,0.2928932188134524,0.3633802276324186

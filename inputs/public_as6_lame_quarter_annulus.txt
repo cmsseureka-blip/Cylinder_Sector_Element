@@ -1,0 +1,31 @@
+# Public tutorial input for the DS4/AS6 paper code.
+# Lines beginning with "#" are ignored. Units are SI unless noted.
+#
+# Run:
+#   py examples/run_public_as6_lame.py --input inputs/public_as6_lame_quarter_annulus.txt
+
+name = as6_lame_quarter_annulus
+
+# element = AS6, curved4, or Q4
+element = AS6
+
+# Geometry for the 2D Lame annulus benchmark.
+# Paper links: Eq. (eq:angular_mapping), Eq. (eq:radial_mappings_ds4_as6).
+inner_radius = 0.5
+outer_radius = 1.0
+theta_start_deg = 0.0
+theta_end_deg = 90.0
+radial_divisions = 2
+angular_divisions = 2
+
+# Plane-stress material and thickness.
+# Paper links: Eq. (eq:plane_stress_C), Eq. (eq:trig_plate_stiffness).
+young_modulus = 210.0e9
+poisson_ratio = 0.30
+thickness = 1.0
+
+# Positive pressure acts outward on the inner circular edge.
+inner_pressure = 1.0e6
+
+# Output folder is created relative to the repository root.
+output_dir = output/public_as6_lame

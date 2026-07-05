@@ -129,6 +129,73 @@ def sector_mesh(
     )
 
 
+def disk_sector_trig_mesh(
+    radius: float,
+    angular_divisions: int = 4,
+    theta_start: float = 0.0,
+    theta_end: float = 2.0 * np.pi,
+    center: tuple[float, float] = (0.0, 0.0),
+) -> Mesh:
+    """Create a DS4 mesh for a disk or disk sector.
+
+    Paper link: Eq. (eq:ds4_node_ordering). Each element has node order
+    [center, arc-start, arc-mid, arc-end].
+    """
+
+    if radius <= 0.0:
+        raise ValueError("radius must be positive")
+    if angular_divisions < 1:
+        raise ValueError("angular_divisions must be at least 1")
+
+    angle = float(theta_end) - float(theta_start)
+    if angle <= 0.0:
+        raise ValueError("theta_end must be greater than theta_start")
+    if angle > 2.0 * np.pi:
+        raise ValueError("angle span must not exceed 2*pi")
+
+    periodic = np.isclose(angle, 2.0 * np.pi)
+    angular_subdivisions = 2 * angular_divisions
+    angular_node_count = angular_subdivisions if periodic else angular_subdivisions + 1
+    theta_values = theta_start + angle * np.arange(angular_node_count) / angular_subdivisions
+
+    cx, cy = center
+    nodes = [(cx, cy)]
+    outer = []
+    for theta in theta_values:
+        outer.append(len(nodes))
+        nodes.append((cx + radius * np.cos(theta), cy + radius * np.sin(theta)))
+    outer_ids = np.asarray(outer, dtype=int)
+
+    elements: list[tuple[int, int, int, int]] = []
+    for j in range(angular_divisions):
+        i0 = 2 * j
+        i1 = (2 * j + 1) % angular_node_count
+        i2 = (2 * j + 2) % angular_node_count
+        elements.append((0, int(outer_ids[i0]), int(outer_ids[i1]), int(outer_ids[i2])))
+
+    node_sets = {
+        "center": np.array([0], dtype=int),
+        "outer": outer_ids.copy(),
+    }
+    if not periodic:
+        node_sets["theta_start"] = np.array([0, int(outer_ids[0])], dtype=int)
+        node_sets["theta_end"] = np.array([0, int(outer_ids[-1])], dtype=int)
+
+    return Mesh(
+        nodes=np.asarray(nodes, dtype=float),
+        elements=np.asarray(elements, dtype=int),
+        element_type="DISK_SECTOR_TRIG",
+        node_sets=node_sets,
+        metadata={
+            "center": np.asarray(center, dtype=float),
+            "radius": float(radius),
+            "theta_start": float(theta_start),
+            "theta_end": float(theta_end),
+            "periodic_angle": bool(periodic),
+        },
+    )
+
+
 def annular_sector_mesh(
     inner_radius: float,
     outer_radius: float,
@@ -216,7 +283,11 @@ def annular_sector_trig_mesh(
     theta_end: float = 2.0 * np.pi,
     center: tuple[float, float] = (0.0, 0.0),
 ) -> Mesh:
-    """Create a 6-node annular sector mesh with trigonometric angular interpolation."""
+    """Create an AS6 mesh for an annular sector.
+
+    Paper link: Eq. (eq:six_node_2d_ordering). Each element has node order
+    [Ri-theta1, Ro-theta1, Ri-theta2, Ro-theta2, Ri-theta3, Ro-theta3].
+    """
 
     if inner_radius <= 0.0:
         raise ValueError("inner_radius must be positive")

@@ -1,0 +1,2 @@
+case,nodes,elements,free_dof,free_residual,nodal_error,strain_error,translation_energy,rotation_energy
+AS6 patch,36,12,28,1.4492329052016335e-09,3.9191338585808504e-13,3.145395470145897e-12,1.39195521652733e-17,1.2856646689588118e-17

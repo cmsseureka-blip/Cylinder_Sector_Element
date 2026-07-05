@@ -1,0 +1,2 @@
+cell,q4_side,nodes,partition_error,nodal_error,min_detJ,rotation_energy,patch_error
+C5,linear,5,2.220446049250313e-16,0.0,0.26785772369770483,1.9616377729229702e-17,1.0557039260689395e-15

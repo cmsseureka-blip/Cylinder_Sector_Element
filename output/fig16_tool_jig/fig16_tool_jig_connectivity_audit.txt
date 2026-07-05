@@ -1,0 +1,12 @@
+N=1: PASS
+  nodes=104, elements=64, kinds={'T5': 8, 'Q4': 56}
+  bad_refs=0, repeats=0, unknown=0, over_edges=0, hanging_edges=0
+N=2: PASS
+  nodes=288, elements=224, kinds={'T5': 8, 'Q4': 216}
+  bad_refs=0, repeats=0, unknown=0, over_edges=0, hanging_edges=0
+N=4: PASS
+  nodes=1024, elements=896, kinds={'T5': 16, 'Q4': 880}
+  bad_refs=0, repeats=0, unknown=0, over_edges=0, hanging_edges=0
+N=8: PASS
+  nodes=3840, elements=3584, kinds={'T5': 32, 'Q4': 3552}
+  bad_refs=0, repeats=0, unknown=0, over_edges=0, hanging_edges=0

@@ -30,7 +30,11 @@ class SolidMaterial:
 
 
 def plane_stress_matrix(young_modulus: float, poisson_ratio: float) -> np.ndarray:
-    """Return the 3x3 constitutive matrix for [sx, sy, txy]."""
+    """Return the 3x3 plane-stress constitutive matrix.
+
+    Paper link: Eq. (eq:plane_stress_C), with stress order [sx, sy, txy]
+    and engineering strain order [ex, ey, gamma_xy].
+    """
 
     if young_modulus <= 0.0:
         raise ValueError("young_modulus must be positive")

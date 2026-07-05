@@ -14,7 +14,8 @@ from scipy.sparse import lil_matrix
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
-from plate_element.elements import q4_stiffness, q4_strain  # noqa: E402
+from plate_element.cutcell import polygon_cut_cell_sample_strains, polygon_cut_cell_stiffness  # noqa: E402
+from plate_element.elements import cst_stiffness, cst_strain, q4_stiffness, q4_strain  # noqa: E402
 from plate_element.material import PlaneStressMaterial  # noqa: E402
 from plate_element.post import von_mises_plane_stress  # noqa: E402
 from plate_element.solver import element_dofs, solve_dirichlet  # noqa: E402
@@ -107,8 +108,8 @@ def main() -> None:
 def build_strap_mesh(mode: str, strip_divisions: int) -> Mesh:
     if mode == "hybrid":
         mode = "as6_t6"
-    if mode not in {"all_q4", "as4_t4", "as4_t5", "as6_t6"}:
-        raise ValueError("mode must be all_q4, as4_t4, as4_t5, or as6_t6")
+    if mode not in {"all_q4", "as4_t4", "as4_t5", "as6_t6", "as6_c5_split", "as6_c5_refined"}:
+        raise ValueError("mode must be all_q4, as4_t4, as4_t5, as6_t6, as6_c5_split, or as6_c5_refined")
     if strip_divisions < 1:
         raise ValueError("strip_divisions must be positive")
 
@@ -124,6 +125,8 @@ def build_strap_mesh(mode: str, strip_divisions: int) -> Mesh:
     node_map: dict[tuple[float, float], int] = {}
     elements: list[Element] = []
     hole_nodes: dict[str, list[int]] = {}
+    vertical_interface_x: list[float] = []
+    horizontal_interface_y: list[float] = []
 
     def add_node(point: np.ndarray | tuple[float, float]) -> int:
         x, y = np.asarray(point, dtype=float)
@@ -138,19 +141,24 @@ def build_strap_mesh(mode: str, strip_divisions: int) -> Mesh:
         return center + arm_half_width * direction / max(abs(direction[0]), abs(direction[1]))
 
     def add_hole_patch(label: str, center: np.ndarray) -> None:
-        angles = np.linspace(0.0, 2.0 * np.pi, 8, endpoint=False)
+        pairs_per_quadrant = 1
+        if mode == "as6_c5_refined":
+            target_arc = 0.5 * np.pi * hole_radius
+            pairs_per_quadrant = min(4, max(1, int(np.ceil(target_arc / q4_target_h))))
+        angles = np.linspace(0.0, 2.0 * np.pi, 8 * pairs_per_quadrant, endpoint=False)
         inner_points = [center + hole_radius * np.array([np.cos(a), np.sin(a)]) for a in angles]
         outer_points = [hole_patch_outer_point(label, center, a, arm_half_width) for a in angles]
-        layers = layered_nodes(add_node, inner_points, outer_points, collar_layers)
+        collect_straight_interface_values(outer_points, vertical_interface_x, horizontal_interface_y)
+        patch_layers = 1 if mode == "as6_c5_refined" else collar_layers
+        layers = layered_nodes(add_node, inner_points, outer_points, patch_layers)
         hole_nodes[label] = layers[0]
-        if mode == "as6_t6":
-            for layer in range(collar_layers):
+        if mode in {"as6_t6", "as6_c5_split", "as6_c5_refined"}:
+            for layer in range(patch_layers):
                 inside = layers[layer]
                 outside = layers[layer + 1]
-                for q in range(4):
-                    i0 = 2 * q
-                    i1 = (2 * q + 1) % 8
-                    i2 = (2 * q + 2) % 8
+                for i0 in range(0, len(angles), 2):
+                    i1 = (i0 + 1) % len(angles)
+                    i2 = (i0 + 2) % len(angles)
                     theta0 = float(angles[i0])
                     theta2 = float(angles[i2])
                     if theta2 <= theta0:
@@ -171,7 +179,7 @@ def build_strap_mesh(mode: str, strip_divisions: int) -> Mesh:
                                 (float(center[0]), float(center[1])),
                             )
                         )
-                    elif layer == 0:
+                    elif mode == "as6_c5_refined" or layer == 0:
                         elements.append(
                             Element(
                                 "T6",
@@ -179,6 +187,26 @@ def build_strap_mesh(mode: str, strip_divisions: int) -> Mesh:
                                 0.5 * np.pi,
                             )
                         )
+                    elif mode in {"as6_c5_split", "as6_c5_refined"}:
+                        for ia, ib in ((i0, i1), (i1, i2)):
+                            theta_mid = 0.5 * (float(angles[ia]) + float(angles[ib]))
+                            if theta_mid < float(angles[ia]):
+                                theta_mid += np.pi
+                            alpha_in = layer / patch_layers
+                            inner_mid = center + hole_radius * np.array([np.cos(theta_mid), np.sin(theta_mid)])
+                            outer_mid = hole_patch_outer_point(label, center, theta_mid, arm_half_width)
+                            mid = inner_mid + alpha_in * (outer_mid - inner_mid)
+                            mid_node = add_node(mid)
+                            theta_ib = float(angles[ib])
+                            if theta_ib <= float(angles[ia]):
+                                theta_ib += 2.0 * np.pi
+                            elements.append(
+                                Element(
+                                    "T5",
+                                    (inside[ia], mid_node, inside[ib], outside[ia], outside[ib]),
+                                    theta_ib - float(angles[ia]),
+                                )
+                            )
                     else:
                         for ia, ib in ((i0, i1), (i1, i2)):
                             elements.append(Element("T4", (inside[ia], inside[ib], outside[ia], outside[ib]), 0.25 * np.pi))
@@ -219,16 +247,20 @@ def build_strap_mesh(mode: str, strip_divisions: int) -> Mesh:
             for layer in range(collar_layers):
                 inside = layers[layer]
                 outside = layers[layer + 1]
-                for i in range(8):
-                    elements.append(Element("Q4", (inside[i], outside[i], outside[(i + 1) % 8], inside[(i + 1) % 8])))
+                for i in range(len(angles)):
+                    elements.append(Element("Q4", (inside[i], outside[i], outside[(i + 1) % len(angles)], inside[(i + 1) % len(angles)])))
 
     for label, center in [("lower_fixed", lower), ("upper_fixed", upper), ("right_loaded", right)]:
         add_hole_patch(label, center)
 
     vertical_target_h = q4_target_h
     horizontal_target_h = q4_target_h
-    vertical_x_values = square_width_values(0.0, 0.06, vertical_target_h)
-    horizontal_y_values = square_width_values(0.0, 0.06, horizontal_target_h)
+    if mode == "as6_c5_refined":
+        vertical_x_values = merge_coordinate_values(np.array([0.0, 0.06]), vertical_interface_x)
+        horizontal_y_values = merge_coordinate_values(np.array([0.0, 0.06]), horizontal_interface_y)
+    else:
+        vertical_x_values = merge_coordinate_values(square_width_values(0.0, 0.06, vertical_target_h), vertical_interface_x)
+        horizontal_y_values = merge_coordinate_values(square_width_values(0.0, 0.06, horizontal_target_h), horizontal_interface_y)
     add_rect_grid(
         add_node,
         elements,
@@ -285,6 +317,34 @@ def square_width_values(start: float, end: float, target_h: float) -> np.ndarray
     return np.linspace(float(start), float(end), divisions + 1)
 
 
+def merge_coordinate_values(base: np.ndarray, extra: list[float], tol: float = 1.0e-10) -> np.ndarray:
+    values = [float(value) for value in np.asarray(base, dtype=float)]
+    values.extend(float(value) for value in extra)
+    values = sorted(values)
+    merged: list[float] = []
+    for value in values:
+        if not merged or abs(value - merged[-1]) > tol:
+            merged.append(value)
+    return np.asarray(merged, dtype=float)
+
+
+def collect_straight_interface_values(
+    points: list[np.ndarray],
+    vertical_interface_x: list[float],
+    horizontal_interface_y: list[float],
+) -> None:
+    for point in points:
+        x, y = float(point[0]), float(point[1])
+        if -1.0e-10 <= x <= 0.06 + 1.0e-10 and (
+            abs(y - 0.06) <= 1.0e-10 or abs(y - 0.17) <= 1.0e-10
+        ):
+            vertical_interface_x.append(x)
+        if -1.0e-10 <= y <= 0.06 + 1.0e-10 and (
+            abs(x - 0.06) <= 1.0e-10 or abs(x - 0.17) <= 1.0e-10
+        ):
+            horizontal_interface_y.append(y)
+
+
 def layered_nodes(add_node, inner_points: list[np.ndarray], outer_points: list[np.ndarray], layer_count: int) -> list[list[int]]:
     layers: list[list[int]] = []
     for layer in range(layer_count + 1):
@@ -298,7 +358,7 @@ def layered_nodes(add_node, inner_points: list[np.ndarray], outer_points: list[n
 
 
 def uses_exact_circular_holes(mesh: Mesh) -> bool:
-    return str(mesh.metadata["mode"]) in {"as4_t5", "as6_t6", "hybrid"}
+    return str(mesh.metadata["mode"]) in {"as4_t5", "as6_t6", "as6_c5_split", "as6_c5_refined", "hybrid"}
 
 
 def hole_patch_outer_point(label: str, center: np.ndarray, angle: float, arm_half_width: float) -> np.ndarray:
@@ -435,13 +495,14 @@ def solve_strap_case(mesh: Mesh, material: PlaneStressMaterial) -> dict[str, flo
     rh = float(mesh.metadata["hole_radius"])
     q = float(mesh.metadata["q"])
     total_reference_load = q * 2.0 * np.pi * rh * thickness
-    polygon_area = 0.5 * 8 * rh**2 * np.sin(2.0 * np.pi / 8)
     circle_area = np.pi * rh**2
     if uses_exact_circular_holes(mesh):
         hole_boundary_error = 0.0
         hole_area_error = 0.0
     else:
-        hole_boundary_error = rh * (1.0 - np.cos(np.pi / 8.0))
+        boundary_count = max(3, len(mesh.hole_nodes.get("right_loaded", ())))
+        polygon_area = 0.5 * boundary_count * rh**2 * np.sin(2.0 * np.pi / boundary_count)
+        hole_boundary_error = rh * (1.0 - np.cos(np.pi / boundary_count))
         hole_area_error = abs(polygon_area - circle_area) / circle_area
     q4_aspects = q4_aspect_ratios(mesh)
     return {
@@ -454,6 +515,8 @@ def solve_strap_case(mesh: Mesh, material: PlaneStressMaterial) -> dict[str, flo
         "transition5_elements": sum(1 for element in mesh.elements if element.kind == "T5"),
         "transition6_elements": sum(1 for element in mesh.elements if element.kind == "T6"),
         "transition_elements": sum(1 for element in mesh.elements if element.kind in {"T4", "T5", "T6"}),
+        "cut_cell5_elements": sum(1 for element in mesh.elements if element.kind == "C5"),
+        "cut_cell_elements": sum(1 for element in mesh.elements if element.kind.startswith("C")),
         "annular_sector4_elements": sum(1 for element in mesh.elements if element.kind == "AS4"),
         "annular_sector6_elements": sum(1 for element in mesh.elements if element.kind == "AS6"),
         "annular_sector_elements": sum(1 for element in mesh.elements if element.kind in {"AS4", "AS6"}),
@@ -526,11 +589,13 @@ def reference_strap_loads(mesh: Mesh) -> np.ndarray:
     order = np.argsort(np.unwrap(angles))
     ordered = [nodes[i] for i in order]
     if uses_exact_circular_holes(mesh):
-        for i in range(0, 8, 2):
+        if len(ordered) % 2 != 0:
+            raise ValueError("exact circular loading expects an even number of boundary nodes")
+        arc_length = rh * (4.0 * np.pi / len(ordered))
+        for i in range(0, len(ordered), 2):
             n0 = ordered[i]
-            n1 = ordered[(i + 1) % 8]
-            n2 = ordered[(i + 2) % 8]
-            arc_length = rh * (0.5 * np.pi)
+            n1 = ordered[(i + 1) % len(ordered)]
+            n2 = ordered[(i + 2) % len(ordered)]
             weights = [1.0 / 6.0, 4.0 / 6.0, 1.0 / 6.0]
             for node, weight in zip([n0, n1, n2], weights):
                 loads[2 * node + 1] -= q * thickness * arc_length * weight
@@ -547,7 +612,9 @@ def assemble(mesh: Mesh, D: np.ndarray, thickness: float):
     K = lil_matrix((2 * len(mesh.nodes), 2 * len(mesh.nodes)), dtype=float)
     for element in mesh.elements:
         coords = mesh.nodes[list(element.conn)]
-        if element.kind == "Q4":
+        if element.kind == "TRI3":
+            ke = cst_stiffness(coords, D, thickness)
+        elif element.kind == "Q4":
             ke = q4_stiffness(coords, D, thickness)
         elif element.kind == "T4":
             ke = transition4_stiffness(coords, D, thickness)
@@ -564,6 +631,8 @@ def assemble(mesh: Mesh, D: np.ndarray, thickness: float):
         elif element.kind == "AS6":
             geometry = AnnularSectorTrigGeometry.from_nodes(element_center(element, coords[[0, 2, 4]]), coords)
             ke = annular_sector_trig_stiffness(geometry, coords, D, thickness)
+        elif element.kind.startswith("C"):
+            ke = polygon_cut_cell_stiffness(coords, D, thickness)
         else:
             raise ValueError(f"unsupported element kind: {element.kind}")
         dofs = element_dofs(np.asarray(element.conn, dtype=int), 2)
@@ -578,7 +647,9 @@ def sample_von_mises(mesh: Mesh, displacement: np.ndarray, material: PlaneStress
     for element in mesh.elements:
         coords = mesh.nodes[list(element.conn)]
         ue = displacement[element_dofs(np.asarray(element.conn, dtype=int), 2)]
-        if element.kind == "Q4":
+        if element.kind == "TRI3":
+            values.append(float(von_mises_plane_stress(material.D @ cst_strain(coords, ue))))
+        elif element.kind == "Q4":
             for xi in (-1.0 / np.sqrt(3.0), 1.0 / np.sqrt(3.0)):
                 for eta in (-1.0 / np.sqrt(3.0), 1.0 / np.sqrt(3.0)):
                     values.append(float(von_mises_plane_stress(material.D @ q4_strain(coords, ue, xi, eta))))
@@ -607,6 +678,9 @@ def sample_von_mises(mesh: Mesh, displacement: np.ndarray, material: PlaneStress
             for xi in (0.2, 0.5, 0.8):
                 for s in (0.125, 0.375, 0.625, 0.875):
                     values.append(float(von_mises_plane_stress(material.D @ annular_sector_trig_strain(xi, s, geometry, coords, ue))))
+        elif element.kind.startswith("C"):
+            for strain in polygon_cut_cell_sample_strains(coords, ue):
+                values.append(float(von_mises_plane_stress(material.D @ strain)))
         else:
             raise ValueError(f"unsupported element kind: {element.kind}")
     return np.asarray(values, dtype=float)
@@ -624,7 +698,9 @@ def max_near_hole_vm(mesh: Mesh, displacement: np.ndarray, material: PlaneStress
         if np.linalg.norm(np.mean(coords, axis=0) - center) > 0.055:
             continue
         ue = displacement[element_dofs(np.asarray(element.conn, dtype=int), 2)]
-        if element.kind == "Q4":
+        if element.kind == "TRI3":
+            values.append(float(von_mises_plane_stress(material.D @ cst_strain(coords, ue))))
+        elif element.kind == "Q4":
             for xi in (-1.0 / np.sqrt(3.0), 1.0 / np.sqrt(3.0)):
                 for eta in (-1.0 / np.sqrt(3.0), 1.0 / np.sqrt(3.0)):
                     values.append(float(von_mises_plane_stress(material.D @ q4_strain(coords, ue, xi, eta))))
@@ -653,6 +729,9 @@ def max_near_hole_vm(mesh: Mesh, displacement: np.ndarray, material: PlaneStress
             for xi in (0.2, 0.5, 0.8):
                 for s in (0.125, 0.375, 0.625, 0.875):
                     values.append(float(von_mises_plane_stress(material.D @ annular_sector_trig_strain(xi, s, geometry, coords, ue))))
+        elif element.kind.startswith("C"):
+            for strain in polygon_cut_cell_sample_strains(coords, ue):
+                values.append(float(von_mises_plane_stress(material.D @ strain)))
         else:
             raise ValueError(f"unsupported element kind: {element.kind}")
     return float(max(values))
@@ -671,7 +750,9 @@ def max_near_point_vm(
         if np.linalg.norm(np.mean(coords, axis=0) - point) > radius:
             continue
         ue = displacement[element_dofs(np.asarray(element.conn, dtype=int), 2)]
-        if element.kind == "Q4":
+        if element.kind == "TRI3":
+            values.append(float(von_mises_plane_stress(material.D @ cst_strain(coords, ue))))
+        elif element.kind == "Q4":
             samples = [
                 (-1.0 / np.sqrt(3.0), -1.0 / np.sqrt(3.0)),
                 (1.0 / np.sqrt(3.0), -1.0 / np.sqrt(3.0)),
@@ -706,6 +787,9 @@ def max_near_point_vm(
             for xi in (0.2, 0.5, 0.8):
                 for s in (0.125, 0.375, 0.625, 0.875):
                     values.append(float(von_mises_plane_stress(material.D @ annular_sector_trig_strain(xi, s, geometry, coords, ue))))
+        elif element.kind.startswith("C"):
+            for strain in polygon_cut_cell_sample_strains(coords, ue):
+                values.append(float(von_mises_plane_stress(material.D @ strain)))
         else:
             raise ValueError(f"unsupported element kind: {element.kind}")
     return float(max(values)) if values else float("nan")
@@ -714,7 +798,9 @@ def max_near_point_vm(
 def element_value(mesh: Mesh, element: Element, displacement: np.ndarray, material: PlaneStressMaterial) -> float:
     coords = mesh.nodes[list(element.conn)]
     ue = displacement[element_dofs(np.asarray(element.conn, dtype=int), 2)]
-    if element.kind == "Q4":
+    if element.kind == "TRI3":
+        stress = material.D @ cst_strain(coords, ue)
+    elif element.kind == "Q4":
         stress = material.D @ q4_strain(coords, ue, 0.0, 0.0)
     elif element.kind == "T4":
         stress = material.D @ transition4_strain(coords, ue, 0.5, 0.5)
@@ -731,6 +817,9 @@ def element_value(mesh: Mesh, element: Element, displacement: np.ndarray, materi
     elif element.kind == "AS6":
         geometry = AnnularSectorTrigGeometry.from_nodes(element_center(element, coords[[0, 2, 4]]), coords)
         stress = material.D @ annular_sector_trig_strain(0.5, 0.5, geometry, coords, ue)
+    elif element.kind.startswith("C"):
+        strains = polygon_cut_cell_sample_strains(coords, ue)
+        stress = material.D @ np.mean(strains, axis=0)
     else:
         raise ValueError(f"unsupported element kind: {element.kind}")
     return float(von_mises_plane_stress(stress))
@@ -738,7 +827,11 @@ def element_value(mesh: Mesh, element: Element, displacement: np.ndarray, materi
 
 def element_polygon(mesh: Mesh, element: Element) -> np.ndarray:
     coords = mesh.nodes[list(element.conn)]
+    if element.kind == "TRI3":
+        return coords
     if element.kind == "Q4":
+        return coords
+    if element.kind.startswith("C"):
         return coords
     if element.kind == "T4":
         return np.asarray([coords[0], coords[1], coords[3], coords[2]])

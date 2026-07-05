@@ -1,38 +1,22 @@
 \section{Element Formulation}
 \label{sec:element_formulation}
 
-This section formulates the six-node trigonometric annular-sector element. The formulation is restricted to small displacements, infinitesimal strains, and linear elastic plane-stress response. Transition and local meshing extensions are introduced separately in Section~\ref{sec:transition_and_meshing}.
+This section formulates a two-dimensional trigonometric sector family for circular domains. The formulation is restricted to small displacements, infinitesimal strains, and linear elastic plane-stress response. Two basic cells are used: a four-node disk-sector element, denoted by DS4, for sectors that contain the circular center, and a six-node annular-sector element, denoted by AS6, for sectors with a nonzero inner radius. Transition and local meshing extensions are introduced separately in Section~\ref{sec:transition_and_meshing}.
 
-\subsection{Modeling Concept}
+\subsection{Modeling Concept: Disk and Annular Sectors}
 
-The target domain is an annular sector whose boundaries are aligned with circular coordinates. The angular opening of one sector element is denoted by $\phi$. If a model with total angular opening $\Phi$ is divided into $N_\theta$ equal sectors, then $\phi=\Phi/N_\theta$. Figure~\ref{fig:sector_vs_chord_geometry} illustrates the basic motivation. A straight-sided Q4 representation connects boundary nodes by chord segments, whereas the trigonometric sector keeps the circular boundary in the element interpolation.
-
-For a conventional straight-sided segment spanning the angle $\phi$, the maximum outer-boundary sagitta is
-\begin{equation}
-  \delta_R^{(1)}
-  =
-  R_o\left(1-\cos\frac{\phi}{2}\right).
-  \label{eq:straight_boundary_one_chord_sagitta_error}
-\end{equation}
-If the same opening is split by a middle angular node and represented by two straight subsegments, the corresponding sagitta is
-\begin{equation}
-  \delta_R^{(2)}
-  =
-  R_o\left(1-\cos\frac{\phi}{4}\right).
-  \label{eq:straight_boundary_two_chord_sagitta_error}
-\end{equation}
-This reduces but does not eliminate the chordal geometry error. The element developed below instead uses the middle angular node to reproduce the circular coordinate functions.
+The target domains are disk and annular sectors whose boundaries are aligned with circular coordinates. The angular opening of one sector is denoted by $\phi$. If a model with total angular opening $\Phi$ is divided into $N_\theta$ equal sectors, then $\phi=\Phi/N_\theta$. Figure~\ref{fig:ds4_as6_family} shows the two cells used in the present formulation. DS4 has one center node and three outer circular-boundary nodes. AS6 has two radial node lines and three angular node lines. The annular element is not used directly at $R_i=0$ because its three inner nodes would collapse to the same point. The center-containing part of a disk is therefore represented by DS4, and the region with $R_i>0$ is represented by AS6.
 
 \begin{figure}[H]
   \centering
-  \includegraphics[width=0.98\textwidth]{../output/trig_sector_candidate/fig2_sector_vs_chord_revised.jpg}
-  \caption{Circular sector representation in the cross-section. (a) The trigonometric annular-sector construction preserves the circular boundary. (b) A conventional straight-sided representation gives the sagitta $\delta_R^{(1)}$. (c) Splitting the boundary into two straight subsegments gives the smaller but nonzero sagitta $\delta_R^{(2)}$.}
-  \label{fig:sector_vs_chord_geometry}
+  \includegraphics[width=0.88\textwidth]{../output/trig_sector_candidate/fig_ds4_as6_family.pdf}
+  \caption{Trigonometric sector family used in this paper. (a) DS4 disk-sector cell with one center node and three angular nodes on the outer circular boundary. (b) AS6 annular-sector cell with two radial node lines and three angular node lines.}
+  \label{fig:ds4_as6_family}
 \end{figure}
 
-A single $360^\circ$ trigonometric sector is not used because the start and end radial node lines coincide and the three-point angular reproduction matrix becomes singular. A full annulus is therefore assembled from at least two nondegenerate sectors. The intended use is not an extremely small angular sliver but a finite circular sector, with $\phi$ often on the order of $\pi/2$. In this range the chordal geometry error of a straight-sided Q4 representation is visually and numerically significant, while the trigonometric angular basis remains well conditioned and reproduces the circular coordinate functions exactly.
+The middle angular node is not used merely to split a circular arc into two chord segments. Its role is to define the three-point angular interpolation that reproduces the circular coordinate functions. The chordal alternative is examined numerically in Section~\ref{sec:q4_geometry_benchmark}. A single $360^\circ$ sector is not used because the start and end angular lines coincide and the three-point angular reproduction matrix becomes singular; a full disk or annulus is therefore assembled from at least two nondegenerate sectors.
 
-\subsection{Natural Coordinates and Reference Mapping}
+\subsection{Natural Coordinates and Circular Mapping}
 
 The natural coordinates are denoted by $(r,s)$, with
 \begin{equation}
@@ -40,44 +24,39 @@ The natural coordinates are denoted by $(r,s)$, with
   \qquad
   0 \leq s \leq 1 .
 \end{equation}
-The coordinate $r$ is radial and $s$ is angular. The six-node element uses two radial node lines and three angular node lines:
-\begin{equation}
-  (0,0),\,
-  (1,0),\,
-  \left(0,\frac{1}{2}\right),\,
-  \left(1,\frac{1}{2}\right),\,
-  (0,1),\,
-  (1,1).
-  \label{eq:six_node_natural_locations}
-\end{equation}
-
-\begin{figure}[H]
-  \centering
-  \includegraphics[width=0.98\textwidth]{../output/trig_sector_candidate/fig3_natural_mapping_user.png}
-  \caption{Six-node annular-sector prototype and unit natural coordinate domain. The physical element has two radial node lines and three angular node lines.}
-  \label{fig:natural_sector_mapping}
-\end{figure}
-
-Let
+The coordinate $r$ is radial and $s$ is angular. Let
 \begin{equation}
   \phi=\theta_e-\theta_s,
   \qquad
   \Delta R=R_o-R_i .
 \end{equation}
-With
+The common angular mapping is
 \begin{equation}
-  R(r)=R_i+\Delta R\,r,
-  \qquad
-  \theta(s)=\theta_s+\phi s,
+  \theta(s)=\theta_s+\phi s .
+  \label{eq:angular_mapping}
 \end{equation}
-the exact annular-sector mapping is
+The radial mapping differs for the disk and annular sectors:
+\begin{equation}
+  R_{DS4}(r)=R_o r,
+  \qquad
+  R_{AS6}(r)=R_i+\Delta R\,r .
+  \label{eq:radial_mappings_ds4_as6}
+\end{equation}
+The corresponding circular mapping is
 \begin{equation}
   x=x_c+R(r)\cos\theta(s),
   \qquad
-  y=y_c+R(r)\sin\theta(s).
+  y=y_c+R(r)\sin\theta(s),
   \label{eq:cylindrical_to_cartesian_mapping}
 \end{equation}
-Here $(x_c,y_c)$ is the center of the circular sector in the global Cartesian coordinate system.
+where $(x_c,y_c)$ is the circular center in the global Cartesian coordinate system, and $R(r)$ denotes either $R_{DS4}(r)$ or $R_{AS6}(r)$.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.98\textwidth]{../output/trig_sector_candidate/fig3_natural_mapping_user.png}
+  \caption{Representative sector prototype and unit natural coordinate domain. The coordinate $r$ follows the radial direction and $s$ follows the angular direction.}
+  \label{fig:natural_sector_mapping}
+\end{figure}
 
 The finite element interpolation is written in the standard isoparametric form
 \begin{equation}
@@ -96,7 +75,7 @@ The finite element interpolation is written in the standard isoparametric form
   \end{bmatrix}^{T}.
   \label{eq:generic_reference_interpolation_2d}
 \end{equation}
-The same shape functions interpolate the small-displacement field,
+Here $n=4$ for DS4 and $n=6$ for AS6. The same shape functions interpolate the small-displacement field,
 \begin{equation}
   \mathbf{u}(r,s)
   =
@@ -169,13 +148,6 @@ The functions satisfy the nodal property $\Psi_b(s_c)=\delta_{bc}$ and the parti
   \label{eq:trig_partition_unity}
 \end{equation}
 
-\begin{figure}[H]
-  \centering
-  \includegraphics[width=0.62\textwidth]{../output/trig_sector_candidate/trig_angular_basis_only.pdf}
-  \caption{Trigonometric angular shape functions for $\phi=\pi/2$. The functions satisfy the nodal property and partition of unity in the angular direction.}
-  \label{fig:trig_angular_shape_functions}
-\end{figure}
-
 The defining property is exact circular-coordinate reproduction:
 \begin{equation}
   \sum_{b=1}^{3}\Psi_b(s)\cos\theta_b=\cos\theta(s),
@@ -183,11 +155,74 @@ The defining property is exact circular-coordinate reproduction:
   \sum_{b=1}^{3}\Psi_b(s)\sin\theta_b=\sin\theta(s).
   \label{eq:trig_basis_reproduces_circle}
 \end{equation}
-This property is not satisfied by a polynomial angular basis of the same three-node topology. It is the reason the element can preserve circular geometry and reproduce Cartesian affine fields over the circular sector.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.88\textwidth]{../output/trig_sector_candidate/trig_basis_coordinate_reproduction.pdf}
+  \caption{Trigonometric angular basis and circular-coordinate reproduction for $\phi=\pi/2$. The angular functions satisfy the nodal property and partition of unity, and they reconstruct $\cos\theta(s)$ and $\sin\theta(s)$ from the same three angular nodes. An ordinary quadratic interpolation matches the nodal values but produces interior errors.}
+  \label{fig:trig_basis_coordinate_reproduction}
+\end{figure}
+
+\paragraph{Remark 1 (coordinate reproduction and affine fields).}
+Figure~\ref{fig:trig_basis_coordinate_reproduction} illustrates the practical meaning of Eq.~\eqref{eq:trig_basis_reproduces_circle}. Since the angular basis reproduces $1$, $\cos\theta(s)$, and $\sin\theta(s)$, the sector mapping reproduces the Cartesian coordinates $x$ and $y$ exactly over the circular-sector domain. Therefore, any Cartesian affine displacement field
+\begin{equation}
+  u=a_0+a_1x+a_2y,
+  \qquad
+  v=b_0+b_1x+b_2y
+\end{equation}
+is contained in the isoparametric displacement space when its nodal values are prescribed. This includes rigid translation, infinitesimal in-plane rotation, and constant-strain states.
+
+\subsection{Four-Node Trigonometric Disk-Sector Element}
+\label{sec:ds4_formulation}
+
+The DS4 element is used for a sector that contains the circular center. Node 1 is the center node, and nodes 2--4 are the three angular nodes on the outer circular boundary:
+\begin{equation}
+  \begin{array}{c|cccc}
+    i       & 1 & 2 & 3 & 4 \\
+    \hline
+    (R,\theta) &
+    (0,\text{center}) &
+    (R_o,\theta_1) &
+    (R_o,\theta_2) &
+    (R_o,\theta_3)
+  \end{array}.
+  \label{eq:ds4_node_ordering}
+\end{equation}
+The DS4 shape functions are
+\begin{equation}
+  h_1^{DS4}(r,s)=1-r,
+  \qquad
+  h_{b+1}^{DS4}(r,s)=r\Psi_b(s),
+  \quad b=1,2,3 .
+  \label{eq:ds4_shape_functions}
+\end{equation}
+The partition of unity follows from Eq.~\eqref{eq:trig_partition_unity}:
+\begin{equation}
+  h_1^{DS4}+\sum_{b=1}^{3}h_{b+1}^{DS4}
+  =
+  (1-r)+r\sum_{b=1}^{3}\Psi_b(s)
+  =
+  1 .
+  \label{eq:ds4_partition}
+\end{equation}
+Substituting Eq.~\eqref{eq:ds4_shape_functions} into Eq.~\eqref{eq:generic_reference_interpolation_2d} gives
+\begin{equation}
+  x=x_c+R_o r\cos\theta(s),
+  \qquad
+  y=y_c+R_o r\sin\theta(s),
+  \label{eq:ds4_exact_mapping}
+\end{equation}
+because the angular basis reproduces $\cos\theta(s)$ and $\sin\theta(s)$ exactly. The Jacobian determinant is
+\begin{equation}
+  J_{DS4}(r,s)=R_o^2\phi r .
+  \label{eq:ds4_jacobian}
+\end{equation}
+It vanishes at the center point $r=0$, as expected for a polar disk-sector mapping. In the present small-strain implementation, DS4 is used as a center-filling sector cell with quadrature points located inside the element, not as a general distorted quadrilateral substitute.
 
 \subsection{Six-Node Trigonometric Annular-Sector Element}
+\label{sec:as6_formulation}
 
-The radial interpolation functions are
+The AS6 element is used for annular sectors with $R_i>0$. The radial interpolation functions are
 \begin{equation}
   L_1(r)=1-r,
   \qquad
@@ -195,10 +230,10 @@ The radial interpolation functions are
 \end{equation}
 The six shape functions are the tensor products
 \begin{equation}
-  h_{ab}(r,s)=L_a(r)\Psi_b(s),
+  h_{ab}^{AS6}(r,s)=L_a(r)\Psi_b(s),
   \qquad
   a=1,2,\quad b=1,2,3 .
-  \label{eq:trig_2d_shape_product}
+  \label{eq:as6_shape_product}
 \end{equation}
 For use in Eq.~\eqref{eq:generic_reference_interpolation_2d}, the nodal functions are numbered as
 \begin{equation}
@@ -213,16 +248,14 @@ For use in Eq.~\eqref{eq:generic_reference_interpolation_2d}, the nodal function
     (R_o,\theta_2) &
     (R_i,\theta_3) &
     (R_o,\theta_3)
-  \end{array}
+  \end{array}.
   \label{eq:six_node_2d_ordering}
 \end{equation}
-where $h_i(r,s)\equiv h_{ab}(r,s)$ according to the corresponding pair $(a,b)$.
-
-Substitution of Eq.~\eqref{eq:trig_2d_shape_product} into Eq.~\eqref{eq:generic_reference_interpolation_2d} recovers Eq.~\eqref{eq:cylindrical_to_cartesian_mapping} exactly. Thus the geometry and displacement interpolation are compatible with the same circular-coordinate basis.
+Here $h_i(r,s)\equiv h_{ab}^{AS6}(r,s)$ according to the corresponding pair $(a,b)$. Substitution of Eq.~\eqref{eq:as6_shape_product} into Eq.~\eqref{eq:generic_reference_interpolation_2d} recovers Eq.~\eqref{eq:cylindrical_to_cartesian_mapping} with $R(r)=R_{AS6}(r)$. Thus the geometry and displacement interpolation use the same circular-coordinate basis.
 
 \subsection{Small-Strain Matrix and Stiffness}
 
-The in-plane engineering strain vector is
+For either DS4 or AS6, the in-plane engineering strain vector is
 \begin{equation}
   \boldsymbol{\varepsilon}
   =
@@ -238,8 +271,10 @@ where
   \mathbf{U}_{e}
   =
   \begin{bmatrix}
-    u_1 & v_1 & \cdots & u_6 & v_6
-  \end{bmatrix}^{T}.
+    u_1 & v_1 & \cdots & u_n & v_n
+  \end{bmatrix}^{T},
+  \qquad
+  n=4\ \text{for DS4},\quad n=6\ \text{for AS6}.
 \end{equation}
 The strain-displacement matrix is assembled as
 \begin{equation}
@@ -249,7 +284,7 @@ The strain-displacement matrix is assembled as
     \mathbf{B}_{1} &
     \mathbf{B}_{2} &
     \cdots &
-    \mathbf{B}_{6}
+    \mathbf{B}_{n}
   \end{bmatrix},
 \end{equation}
 with
@@ -275,14 +310,13 @@ For plane-stress elasticity,
   \end{bmatrix}.
   \label{eq:plane_stress_C}
 \end{equation}
-The Jacobian determinant for Eq.~\eqref{eq:cylindrical_to_cartesian_mapping} is
+The Jacobian determinant is
 \begin{equation}
-  J(r,s)
-  =
-  \det
-  \frac{\partial(x,y)}{\partial(r,s)}
-  =
-  \Delta R\,\phi R(r).
+  J(r,s)=
+  \begin{cases}
+    R_o^2\phi r, & \text{DS4},\\
+    \Delta R\,\phi R_{AS6}(r), & \text{AS6}.
+  \end{cases}
   \label{eq:trig_plate_jacobian}
 \end{equation}
 For an out-of-plane thickness $\tau$, the element stiffness matrix is
@@ -300,42 +334,4 @@ For an out-of-plane thickness $\tau$, the element stiffness matrix is
   \label{eq:trig_plate_stiffness}
 \end{equation}
 
-\subsection{Affine Completeness}
-\label{sec:affine_completeness_formulation}
-
-\noindent\textbf{Proposition 1 (Affine completeness over a circular sector).}
-If the angular interpolation reproduces $1$, $\cos\theta$, and $\sin\theta$, then the two-dimensional interpolation contains $1$, $x$, and $y$ over the circular sector. Therefore any Cartesian affine displacement field is represented exactly.
-
-\medskip
-\noindent\textit{Proof.}
-The radial functions reproduce $1$ and $R(r)$, and the angular functions reproduce $1$, $\cos\theta$, and $\sin\theta$. Hence
-\begin{equation}
-  \sum_{i=1}^{6}h_i=1,
-  \qquad
-  \sum_{i=1}^{6}h_i x_i=x(r,s),
-  \qquad
-  \sum_{i=1}^{6}h_i y_i=y(r,s).
-  \label{eq:coordinate_reproduction_2d}
-\end{equation}
-Consider the Cartesian affine displacement field
-\begin{equation}
-  \mathbf{u}^{a}(\mathbf{x})=\mathbf{A}\mathbf{x}+\mathbf{b},
-  \label{eq:cartesian_affine_displacement_2d}
-\end{equation}
-where $\mathbf{A}$ is a constant $2\times2$ matrix and $\mathbf{b}$ is a constant vector. If the nodal displacements are sampled from this field, $\mathbf{u}_i=\mathbf{A}\mathbf{x}_i+\mathbf{b}$, then
-\begin{equation}
-  \sum_{i=1}^{6}h_i\mathbf{u}_i
-  =
-  \mathbf{A}\sum_{i=1}^{6}h_i\mathbf{x}_i
-  +
-  \mathbf{b}\sum_{i=1}^{6}h_i
-  =
-  \mathbf{A}\mathbf{x}(r,s)+\mathbf{b}.
-  \label{eq:affine_reproduction_proof_2d}
-\end{equation}
-Thus rigid translations, infinitesimal in-plane rigid rotation, and constant Cartesian strain fields are exactly represented. \hfill$\square$
-
-\subsection{Scope}
-\label{sec:scope_limitations}
-
-The basic element is geometry-fitted. The trigonometric functions depend on the sector angle $\phi$, and the formulation is intended for annular sector meshes with circular boundaries. It is not a general-purpose replacement for arbitrary distorted quadrilateral elements. The present paper also does not claim a finite-deformation formulation, a shell formulation, or a three-dimensional solid element. Those extensions require separate kinematic and numerical checks.
+The present shape functions are defined for circular-sector mappings; their use on arbitrary distorted quadrilateral domains is outside the intended interpolation space.

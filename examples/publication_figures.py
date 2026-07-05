@@ -55,6 +55,7 @@ def main() -> None:
     save_trig_natural_mapping()
     save_trig_angular_basis()
     save_coordinate_reproduction_comparison()
+    save_trig_basis_coordinate_reproduction()
     save_rigid_rotation_coordinate_requirement()
     save_coordinate_to_affine_flow()
     save_trig_shape_function_surfaces()
@@ -516,30 +517,118 @@ def save_coordinate_reproduction_comparison() -> None:
     theta = angle * s
     theta_nodes = np.array([0.0, 0.5 * angle, angle])
 
-    cases = [
-        ("proposed8", "Linear angular basis", "FAIL", linear_reproduction(s, theta_nodes[[0, 2]], "cos"), linear_reproduction(s, theta_nodes[[0, 2]], "sin")),
-        ("poly12", "Quadratic angular basis", "IMPROVES", poly_reproduction(s, theta_nodes, "cos"), poly_reproduction(s, theta_nodes, "sin")),
-        ("trig12", "Trigonometric basis", "EXACT", trig_reproduction(s, angle, theta_nodes, "cos"), trig_reproduction(s, angle, theta_nodes, "sin")),
-    ]
+    exact_cos = np.cos(theta)
+    exact_sin = np.sin(theta)
+    trig_cos = trig_reproduction(s, angle, theta_nodes, "cos")
+    trig_sin = trig_reproduction(s, angle, theta_nodes, "sin")
+    poly_cos = poly_reproduction(s, theta_nodes, "cos")
+    poly_sin = poly_reproduction(s, theta_nodes, "sin")
 
-    fig, axes = plt.subplots(1, 3, figsize=(8.8, 3.15), constrained_layout=True, sharey=True)
-    for i, (ax, (name, subtitle, verdict, cos_interp, sin_interp)) in enumerate(zip(axes, cases)):
-        color = ELEMENT_STYLES.get(name, {"color": "0.2"})["color"]
-        ax.plot(theta, np.cos(theta), color="0.12", linewidth=2.4, label=r"exact $\cos\theta$")
-        ax.plot(theta, cos_interp, color=color, linestyle="--", linewidth=2.4, label="reproduced")
-        ax.plot(theta, np.sin(theta), color="0.60", linewidth=1.4, alpha=0.45, label=r"exact $\sin\theta$" if i == 2 else None)
-        ax.plot(theta, sin_interp, color=color, linestyle=":", linewidth=1.7, alpha=0.60)
-        err = max(np.max(np.abs(cos_interp - np.cos(theta))), np.max(np.abs(sin_interp - np.sin(theta))))
-        ax.text(0.05, 0.88, f"({chr(97 + i)}) {subtitle}", transform=ax.transAxes, fontsize=10, fontweight="bold")
-        ax.text(0.05, 0.73, verdict, transform=ax.transAxes, fontsize=13, fontweight="bold", color=color)
-        ax.text(0.05, 0.10, rf"$e_{{circ}}={err:.1e}$", transform=ax.transAxes, fontsize=11)
-        ax.set_xlabel(r"$\theta$ [rad]")
-        ax.set_xticks([0.0, 0.25 * np.pi, 0.5 * np.pi])
-        ax.set_xticklabels([r"$0$", r"$\pi/4$", r"$\pi/2$"])
+    fig, axes = plt.subplots(1, 3, figsize=(8.4, 2.85), constrained_layout=True)
+    colors = {
+        "exact": "#111827",
+        "trig": ELEMENT_STYLES.get("trig12", {"color": "#2f6db3"})["color"],
+        "poly": "#c2410c",
+    }
+
+    panels = [
+        (axes[0], exact_cos, trig_cos, poly_cos, r"$\cos\theta(s)$"),
+        (axes[1], exact_sin, trig_sin, poly_sin, r"$\sin\theta(s)$"),
+    ]
+    for i, (ax, exact, trig, poly, title) in enumerate(panels):
+        ax.plot(s, exact, color=colors["exact"], linewidth=2.0, label="exact")
+        ax.plot(s, trig, color=colors["trig"], linewidth=1.8, linestyle="--", label="trigonometric")
+        ax.plot(s, poly, color=colors["poly"], linewidth=1.8, linestyle=":", label="quadratic polynomial")
+        ax.scatter([0.0, 0.5, 1.0], np.interp([0.0, 0.5, 1.0], s, exact), color=colors["exact"], s=18, zorder=4)
+        ax.set_title(f"({chr(97 + i)}) {title}")
+        ax.set_xlabel(r"$s$")
+        ax.set_xlim(0.0, 1.0)
+        ax.set_ylim(-0.05, 1.05)
         clean_axes(ax, grid=True)
     axes[0].set_ylabel("coordinate function")
-    axes[2].legend(frameon=False, fontsize=8, loc="lower right")
+    axes[1].legend(frameon=False, fontsize=7.5, loc="lower center")
+
+    ax = axes[2]
+    trig_error = np.maximum(np.abs(exact_cos - trig_cos), np.abs(exact_sin - trig_sin))
+    poly_cos_error = np.abs(exact_cos - poly_cos)
+    poly_sin_error = np.abs(exact_sin - poly_sin)
+    ax.semilogy(s, np.maximum(trig_error, 1.0e-16), color=colors["trig"], linewidth=1.8, linestyle="--", label="trigonometric")
+    ax.semilogy(s, np.maximum(poly_cos_error, 1.0e-16), color=colors["poly"], linewidth=1.8, linestyle="-", label=r"quadratic, $\cos\theta$")
+    ax.semilogy(s, np.maximum(poly_sin_error, 1.0e-16), color=colors["poly"], linewidth=1.8, linestyle=":", label=r"quadratic, $\sin\theta$")
+    ax.set_title("(c) absolute error")
+    ax.set_xlabel(r"$s$")
+    ax.set_ylabel("error")
+    ax.set_xlim(0.0, 1.0)
+    ax.set_ylim(1.0e-16, 1.0e-1)
+    ax.legend(frameon=False, fontsize=7.2, loc="upper center")
+    clean_axes(ax, grid=True)
     save_figure(fig, TRIG_OUT / "angular_coordinate_reproduction_comparison")
+
+
+def save_trig_basis_coordinate_reproduction() -> None:
+    angle = 0.5 * np.pi
+    s = np.linspace(0.0, 1.0, 500)
+    psi = trig_angular_shape_functions(s, angle)
+    theta = angle * s
+    theta_nodes = np.array([0.0, 0.5 * angle, angle])
+
+    exact_cos = np.cos(theta)
+    exact_sin = np.sin(theta)
+    trig_cos = trig_reproduction(s, angle, theta_nodes, "cos")
+    trig_sin = trig_reproduction(s, angle, theta_nodes, "sin")
+    poly_cos = poly_reproduction(s, theta_nodes, "cos")
+    poly_sin = poly_reproduction(s, theta_nodes, "sin")
+
+    fig, axes = plt.subplots(2, 2, figsize=(7.4, 5.4), constrained_layout=True)
+    basis_colors = ["#111827", "#64748b", "#9ca3af"]
+    compare_colors = {
+        "exact": "#111827",
+        "trig": ELEMENT_STYLES.get("trig12", {"color": "#2f6db3"})["color"],
+        "poly": "#c2410c",
+    }
+
+    ax = axes[0, 0]
+    for i, color in enumerate(basis_colors):
+        ax.plot(s, psi[:, i], color=color, linewidth=1.8, label=rf"$\Psi_{i + 1}$")
+        ax.scatter([0.0, 0.5, 1.0], trig_angular_shape_functions(np.array([0.0, 0.5, 1.0]), angle)[:, i], color=color, s=16, zorder=3)
+    ax.axhline(0.0, color="0.30", linewidth=0.7)
+    ax.set_title(r"(a) angular basis")
+    ax.set_xlabel(r"$s$")
+    ax.set_ylabel(r"$\Psi_b(s)$")
+    ax.legend(frameon=False, fontsize=8, ncol=3, loc="upper center")
+    clean_axes(ax, grid=True)
+
+    for ax, exact, trig, poly, title in [
+        (axes[0, 1], exact_cos, trig_cos, poly_cos, r"(b) $\cos\theta(s)$"),
+        (axes[1, 0], exact_sin, trig_sin, poly_sin, r"(c) $\sin\theta(s)$"),
+    ]:
+        ax.plot(s, exact, color=compare_colors["exact"], linewidth=2.0, label="exact")
+        ax.plot(s, trig, color=compare_colors["trig"], linewidth=1.8, linestyle="--", label="trigonometric")
+        ax.plot(s, poly, color=compare_colors["poly"], linewidth=1.8, linestyle=":", label="quadratic polynomial")
+        ax.scatter([0.0, 0.5, 1.0], np.interp([0.0, 0.5, 1.0], s, exact), color=compare_colors["exact"], s=16, zorder=4)
+        ax.set_title(title)
+        ax.set_xlabel(r"$s$")
+        ax.set_ylabel("coordinate function")
+        ax.set_xlim(0.0, 1.0)
+        ax.set_ylim(-0.05, 1.05)
+        clean_axes(ax, grid=True)
+    axes[0, 1].legend(frameon=False, fontsize=7.2, loc="lower center")
+
+    ax = axes[1, 1]
+    trig_error = np.maximum(np.abs(exact_cos - trig_cos), np.abs(exact_sin - trig_sin))
+    poly_cos_error = np.abs(exact_cos - poly_cos)
+    poly_sin_error = np.abs(exact_sin - poly_sin)
+    ax.semilogy(s, np.maximum(trig_error, 1.0e-16), color=compare_colors["trig"], linewidth=1.8, linestyle="--", label="trigonometric")
+    ax.semilogy(s, np.maximum(poly_cos_error, 1.0e-16), color=compare_colors["poly"], linewidth=1.8, linestyle="-", label=r"quadratic, $\cos\theta$")
+    ax.semilogy(s, np.maximum(poly_sin_error, 1.0e-16), color=compare_colors["poly"], linewidth=1.8, linestyle=":", label=r"quadratic, $\sin\theta$")
+    ax.set_title("(d) absolute error")
+    ax.set_xlabel(r"$s$")
+    ax.set_ylabel("error")
+    ax.set_xlim(0.0, 1.0)
+    ax.set_ylim(1.0e-16, 1.0e-1)
+    ax.legend(frameon=False, fontsize=7.0, loc="upper center")
+    clean_axes(ax, grid=True)
+    save_figure(fig, TRIG_OUT / "trig_basis_coordinate_reproduction")
 
 
 def save_rigid_rotation_coordinate_requirement() -> None:

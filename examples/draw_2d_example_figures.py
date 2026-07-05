@@ -185,10 +185,10 @@ def draw_transition_node_coupling() -> None:
     ax.scatter([split_nodes[1, 0]], [split_nodes[1, 1]], s=58, facecolor="#d62728", edgecolor="#222222", linewidth=1.0, zorder=6)
     labels = {
         1: trig_nodes[0],
-        2: trig_nodes[1],
-        3: trig_nodes[2],
-        4: split_nodes[0],
-        5: split_nodes[1],
+        3: trig_nodes[1],
+        5: trig_nodes[2],
+        2: split_nodes[0],
+        4: split_nodes[1],
         6: split_nodes[2],
         7: q4_right[0],
         8: q4_right[1],
@@ -198,10 +198,10 @@ def draw_transition_node_coupling() -> None:
     for node, xy in labels.items():
         ax.text(xy[0] + 0.04, xy[1] + 0.035, str(node), fontsize=8)
 
-    ax.text(0.78, 0.90, "T6", ha="center", fontsize=10)
+    ax.text(0.78, 0.90, "C6", ha="center", fontsize=10)
     ax.text(1.92, 0.72, r"$Q4_1$", ha="center", fontsize=10)
     ax.text(0.90, 1.88, r"$Q4_2$", ha="center", fontsize=10)
-    ax.text(1.78, 1.63, "shared node 5", fontsize=8, color="#d62728")
+    ax.text(1.78, 1.63, "shared node 4", fontsize=8, color="#d62728")
     ax.text(0.83, -0.09, "curved trig edge", ha="center", fontsize=8, color="#1f77b4")
     ax.text(1.68, 0.78, "split side", rotation=90, ha="center", fontsize=8, color="#d62728")
     save(fig, "transition_node_coupling")

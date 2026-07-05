@@ -1,0 +1,11 @@
+source,level,mesh,N,target_h,nodes,elements,q4_elements,c5_elements,as6_elements,over_connected_edges,hanging_edges,unknown_element_kinds
+mesh_level,very coarse visual,swept_q4,2,0.014,162,110,110,0,0,0,0,0
+mesh_level,very coarse visual,hybrid_as6_c5,2,0.014,275,160,83,26,32,1,2,19
+mesh_level,N=4,swept_q4,4,0.01,338,264,264,0,0,0,0,0
+mesh_level,N=4,hybrid_as6_c5,4,0.01,344,224,172,32,20,0,0,0
+solve_level,coarse,swept_q4,4,0.01,338,264,264,0,0,0,0,0
+solve_level,coarse,hybrid_as6_c5,4,0.01,344,224,172,32,20,0,0,0
+solve_level,medium,swept_q4,6,0.005,1082,930,930,0,0,0,0,0
+solve_level,medium,hybrid_as6_c5,6,0.005,1130,872,744,48,80,0,0,0
+solve_level,reference,swept_q4,9,0.0033333333333333335,2416,2188,2188,0,0,0,0,0
+solve_level,reference,hybrid_as6_c5,9,0.0033333333333333335,2388,1952,1708,64,180,0,0,0

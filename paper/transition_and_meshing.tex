@@ -1,204 +1,134 @@
-\section{Transition and Local Meshing Extensions}
+\section{Auxiliary C5 Curved-Boundary Cell}
 \label{sec:transition_and_meshing}
+\label{sec:diagnostics_examples}
 
-The preceding section defines the basic six-node trigonometric annular-sector element. This section records local transition and meshing extensions used to connect circular-boundary cells to standard quadrilateral regions. Three transition-cell topologies are considered first: a four-node collapsed curved cell, a five-node trig-to-linear cell, and a six-node split transition cell. They share the same three-node trigonometric curved edge but differ in how the opposite side is connected to the surrounding Q4 mesh. A uniform-background cut-cell strategy is then introduced for rounded-slot meshes where a swept transition collar would make the surrounding Q4 cells nonuniform.
+Section~\ref{sec:element_formulation} defines the basic trigonometric sector family, and Section~\ref{sec:trig2d_benchmarks} checks it on two-dimensional circular meshes. This section records a compact five-node local cell for embedding the same trigonometric circular side in a mapped small-strain cell. The cell is intended as a local curved-boundary connection device between one circular side and one straight Q4-compatible side. More general multi-edge transition topologies are not treated in the present work.
 
-\subsection{Four-, Five-, and Six-Node Transition Cells}
-\label{sec:transition_cell_family}
+The local coordinates in this section are denoted by $(r,s)$, with $0\leq r\leq1$ and $0\leq s\leq1$. Here $r$ is a local blending coordinate in the mapped cell and should not be confused with the physical radius $R$. The coordinate $s$ follows the curved circular side. The three functions on the curved side are the same trigonometric angular basis functions $\Psi_b(s)$, $b=1,2,3$, introduced in Section~\ref{sec:element_formulation}.
 
-Let $\xi$ be a local transition coordinate, with $\xi=0$ on the curved trigonometric edge and $\xi=1$ on the side connected to the surrounding mesh. The angular coordinate is $0\leq s\leq1$, and the curved side always uses the same three trigonometric edge functions $\Psi_b(s)$, $b=1,2,3$, defined in Section~\ref{sec:element_formulation}. Thus all transition cells in this section contain the exact circular edge representation
+\subsection{Five-Node Curved-Boundary Cell}
+\label{sec:c5_boundary_cell_formulation}
+
+The local cell is the five-node curved-boundary cell shown in Fig.~\ref{fig:mapped_boundary_cell_c5}. Nodes 1--2--3 lie on the circular boundary, and nodes 5--4 define the opposite Q4-compatible straight side. This cell is useful when the circular boundary intersects a neighboring mesh region so that a single straight side can be retained.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.94\textwidth]{../output/transition_element/mapped_boundary_cell_c5_user.png}
+  \caption{Five-node mapped curved-boundary cell. Panel (a) shows the physical cell and panel (b) shows the unit natural domain. Nodes 1--2--3 define the trigonometric circular side at $r=0$, while nodes 5--4 define the single straight Q4-compatible side at $r=1$.}
+  \label{fig:mapped_boundary_cell_c5}
+\end{figure}
+
+The shape functions are
 \begin{equation}
-  h_b(\xi,s)=(1-\xi)\Psi_b(s),
+  h_b^{C5}(r,s)=(1-r)\Psi_b(s),
   \qquad b=1,2,3,
-  \label{eq:transition_common_curved_edge}
+  \label{eq:c5_curved_side}
 \end{equation}
-on the side $\xi=0$. The difference between the four-, five-, and six-node cells is the interpolation used on the opposite side.
-
-\subsubsection*{Four-node collapsed curved cell}
-
-The smallest option is a four-node collapsed cell. It uses the three-node trigonometric edge and a single opposite corner node:
 \begin{equation}
-  h_b^{T4}(\xi,s)=(1-\xi)\Psi_b(s),
-  \qquad b=1,2,3,
+  h_5^{C5}(r,s)=r(1-s),
   \qquad
-  h_4^{T4}(\xi,s)=\xi .
-  \label{eq:transition4_shape_functions}
+  h_4^{C5}(r,s)=rs .
+  \label{eq:c5_straight_side}
 \end{equation}
-The partition of unity is immediate,
+Thus the circular side is reproduced by
 \begin{equation}
-  \sum_{i=1}^{4}h_i^{T4}
-  =
-  (1-\xi)\sum_{b=1}^{3}\Psi_b(s)+\xi
-  =
-  1 .
-  \label{eq:transition4_partition}
+  \mathbf{x}(0,s)=\sum_{b=1}^{3}\Psi_b(s)\mathbf{x}_b,
+  \label{eq:c5_curved_edge_mapping}
 \end{equation}
-This cell is useful as a compact corner or no-sweep boundary cell when a circular arc is connected to one outer corner. It should be treated as the lowest-order local option. Since the entire opposite side collapses to one node, it is not the preferred general coupling element for a regular Q4 region.
-
-\subsubsection*{Five-node trig-to-linear transition cell}
-
-The five-node transition cell connects the same three-node trigonometric edge to a two-node straight edge:
+and the opposite side is the ordinary two-node straight interpolation
 \begin{equation}
-  h_b^{T5}(\xi,s)=(1-\xi)\Psi_b(s),
-  \qquad b=1,2,3,
-  \label{eq:transition5_curved_side}
-\end{equation}
-\begin{equation}
-  h_4^{T5}(\xi,s)=\xi(1-s),
-  \qquad
-  h_5^{T5}(\xi,s)=\xi s .
-  \label{eq:transition5_linear_side}
-\end{equation}
-Therefore
-\begin{equation}
-  \sum_{i=1}^{5}h_i^{T5}
-  =
-  (1-\xi)\sum_{b=1}^{3}\Psi_b(s)+\xi[(1-s)+s]
-  =
-  1 .
-  \label{eq:transition5_partition}
-\end{equation}
-This topology is the direct transition between a trigonometric three-node curved edge and a single standard two-node Q4 edge. It is simpler than the six-node split form, but it does not provide a middle node on the Q4-compatible side. Consequently, it is best used when the neighboring mesh has one matching straight edge, or as a diagnostic comparison for node-count reduction.
-
-\subsubsection*{Six-node split transition cell}
-\label{sec:transition6_formulation}
-
-The six-node split transition cell is the default coupling option in this paper. It keeps the three-node trigonometric curved edge and uses a three-node split-linear side at $\xi=1$. The split-linear side has nodes at $s=0$, $s=1/2$, and $s=1$, so it can be connected to two standard Q4 edges sharing the middle node. In the physical mesh shown below, segments 4--5 and 5--6 are straight Q4 edges meeting at node 5; for the quarter-sector illustration these two segments are perpendicular.
-
-The interpolation is continuous in displacement. The word ``split'' only means that the derivative of the side basis may change at $s=1/2$, as in a two-subcell macro-element. Thus no displacement jump is introduced; the stiffness integral is simply evaluated separately on the two smooth subintervals.
-
-Let $\Lambda_b(s)$ be the continuous piecewise-linear basis on the Q4-compatible side:
-\begin{align}
-  \Lambda_1(s)
-  &=
-  \begin{cases}
-    1-2s, & 0\leq s\leq \frac{1}{2},\\
-    0, & \frac{1}{2}<s\leq1,
-  \end{cases}
-  \nonumber\\
-  \Lambda_2(s)
-  &=
-  \begin{cases}
-    2s, & 0\leq s\leq \frac{1}{2},\\
-    2(1-s), & \frac{1}{2}<s\leq1,
-  \end{cases}
-  \label{eq:transition6_split_linear_basis}\\
-  \Lambda_3(s)
-  &=
-  \begin{cases}
-    0, & 0\leq s<\frac{1}{2},\\
-    2s-1, & \frac{1}{2}\leq s\leq1 .
-  \end{cases}
-  \nonumber
-\end{align}
-
-The three functions on the trigonometric side are
-\begin{equation}
-  h_b^{T6}(\xi,s)=(1-\xi)\Psi_b(s),
-  \qquad b=1,2,3,
-  \label{eq:transition6_trig_side}
-\end{equation}
-and the three functions on the split-linear side are
-\begin{equation}
-  h_{b+3}^{T6}(\xi,s)=\xi\Lambda_b(s),
-  \qquad b=1,2,3.
-  \label{eq:transition6_linear_side}
+  \mathbf{x}(1,s)=(1-s)\mathbf{x}_5+s\mathbf{x}_4 .
+  \label{eq:c5_straight_edge_mapping}
 \end{equation}
 The partition of unity follows directly:
 \begin{equation}
-  \sum_{i=1}^{6}h_i^{T6}
+  \sum_{i=1}^{5}h_i^{C5}
   =
-  (1-\xi)\sum_{b=1}^{3}\Psi_b(s)
-  +
-  \xi\sum_{b=1}^{3}\Lambda_b(s)
+  (1-r)\sum_{b=1}^{3}\Psi_b(s)+r[(1-s)+s]
   =
   1 .
-  \label{eq:transition6_partition}
-\end{equation}
-Because the split-linear basis is $C^0$ but only piecewise smooth at $s=1/2$, stiffness integration is performed separately over the two subintervals,
-\begin{equation}
-  0\leq s\leq \frac{1}{2},
-  \qquad
-  \frac{1}{2}\leq s\leq 1 .
-  \label{eq:transition6_split_integration}
+  \label{eq:c5_partition}
 \end{equation}
 
-\begin{figure}[htbp]
-  \centering
-  \includegraphics[width=0.92\textwidth]{../output/transition_element/transition_node_user.png}
-  \caption{Six-node split transition concept shown in the physical structural mesh and in the reference layout. The curved trigonometric side is mapped to a three-node edge, while the Q4-compatible side is locally split so that two straight Q4 edges can share the middle transition node. The displacement interpolation is continuous; only the side tangent is split at the shared transition node.}
-  \label{fig:transition_element_geometry}
-\end{figure}
+\subsection{Isoparametric Form and Use}
+\label{sec:local_cell_isoparametric_form}
 
-The transition element is used isoparametrically:
+The local cell is used isoparametrically:
 \begin{equation}
-  \mathbf{x}(\xi,s)=\sum_{i=1}^{6}h_i^{T6}(\xi,s)\mathbf{x}_i,
+  \mathbf{x}^{C5}(r,s)
+  =
+  \sum_{i=1}^{5}h_i^{C5}(r,s)\mathbf{x}_i,
   \qquad
-  \mathbf{u}(\xi,s)=\sum_{i=1}^{6}h_i^{T6}(\xi,s)\mathbf{u}_i .
-  \label{eq:transition6_isoparametric}
+  \mathbf{u}^{C5}(r,s)
+  =
+  \sum_{i=1}^{5}h_i^{C5}(r,s)\mathbf{u}_i .
+  \label{eq:curved_boundary_cell_isoparametric}
 \end{equation}
-Therefore a Cartesian affine displacement field is exactly represented inside the transition element by the same argument used in Eq.~\eqref{eq:affine_reproduction_proof_2d}. The transition element should be viewed as a $C^0$ compatibility layer between a trigonometric sector edge and a locally split Q4 mesh, not as a replacement for a general quadrilateral element.
+The corresponding stiffness matrix is
+\begin{equation}
+  \mathbf{K}_{C5}
+  =
+  \int_0^1\int_0^1
+  \mathbf{B}^T\mathbf{C}\mathbf{B}\,t\,\det\mathbf{J}\,dr\,ds,
+  \label{eq:curved_boundary_cell_stiffness}
+\end{equation}
+where $\mathbf{C}$ is the plane-stress material law matrix and $t$ is the thickness.
+
+Because the geometry and displacement fields use the same shape functions, a Cartesian linear displacement field sampled at the cell nodes is reproduced inside the local cell whenever the isoparametric mapping is nonsingular. In practice, this interpolation statement must be accompanied by a Jacobian-quality check. Very small or negative Jacobian values can still degrade conditioning and stress quality even when the partition of unity and linear-field reproduction hold algebraically.
+
+The C5 cell is not presented as a general automatic meshing interface. Its role is limited to showing that the trigonometric circular edge can be embedded locally in a mapped small-strain cell with one straight compatible side. Connections to multiple Q4 edges, nonconforming coupling, or more general transition layers are left as implementation extensions.
+
+\subsection{C5 Diagnostic Check}
+
+The C5 diagnostics are applied directly to the cell of Fig.~\ref{fig:mapped_boundary_cell_c5}. The partition and nodal errors are evaluated by sampling the unit natural domain. The minimum Jacobian determinant is recorded at the quadrature points used for stiffness integration because the mapped cell is useful only when the local geometry remains nonsingular. The normalized strain energy of a prescribed displacement vector $\mathbf{d}$ is defined as
+\begin{equation}
+  \widehat{E}(\mathbf{d})
+  =
+  \frac{|\mathbf{d}^{T}\mathbf{K}_{e}\mathbf{d}|}
+  {\lambda_{\max}(\mathbf{K}_{e})\mathbf{d}^{T}\mathbf{d}},
+  \label{eq:normalized_mode_energy_2d}
+\end{equation}
+where $\lambda_{\max}$ is the largest eigenvalue of the local cell stiffness matrix. The rigid-rotation diagnostic uses the in-plane infinitesimal rotation field. The patch error $e_{patch}$ is the maximum relative strain error obtained by imposing a Cartesian linear displacement field at the C5 nodes.
 
 \begin{table}[htbp]
   \centering
-  \caption{Local transition-cell topologies sharing the same trigonometric curved edge.}
-  \label{tab:transition_topology_summary}
-  \begin{tabular}{llll}
-    \toprule
-    Cell & Curved side & Opposite side & Intended use \\
-    \midrule
-    T4 & 3-node trig edge & collapsed node & compact corner/no-sweep cell \\
-    T5 & 3-node trig edge & 2-node linear edge & direct trig-to-one-Q4-edge transition \\
-    T6 & 3-node trig edge & 3-node split-linear edge & default coupling to two Q4 edges \\
-    \bottomrule
-  \end{tabular}
+  \caption{Single-cell diagnostics for the five-node C5 mapped curved-boundary cell.}
+  \label{tab:c5_diagnostics}
+  \resizebox{\textwidth}{!}{%
+    \input{../output/trig2d_transition/c5_diagnostics_table.tex}
+  }
 \end{table}
 
-\subsection{Uniform-Background Cut-Cell Meshing Extension}
-\label{sec:cut_cell_extension}
+Table~\ref{tab:c5_diagnostics} shows that the representative C5 cell satisfies partition of unity and nodal interpolation to numerical precision, and it recovers the imposed Cartesian constant-strain field to round-off level. The Jacobian value is included because C5 is a compact connection cell: if a single straight side must span a strongly curved edge, mesh quality can become the limiting factor even when the interpolation identities are satisfied.
 
-The transition cells above are useful when a local collar of sector-type elements can be placed around a circular feature. For rounded slots, however, a swept collar may force the neighboring Q4 cells to become nonuniform. A complementary mesh-level extension is therefore considered: the background mesh is kept as a uniform Cartesian Q4 grid, and only cells intersected by a circular boundary are replaced by local cut cells.
+\subsection{Tool-Jig Rounded-Slot Mesh Demonstration}
+\label{sec:uniform_q4_cut_cell_example}
 
-Let $\Omega$ be the physical plate domain and let $\Omega_q$ be one background Q4 cell. If $\Omega_q\subset\Omega$, the cell is retained as an ordinary Q4 element. If the circular boundary cuts the cell, the retained material part is
-\begin{equation}
-  \Omega_c=\Omega_q\cap\Omega .
-  \label{eq:cut_cell_domain}
-\end{equation}
-In the present implementation, $\Omega_c$ is represented by a polygonal cut cell with $n_c=4$, $5$, or $6$ boundary nodes, denoted C4, C5, and C6, respectively. The nodes lie on the unchanged Q4 grid edges and on the local circular boundary intersections. Thus the ordinary Q4 cells away from the slot remain exactly square, while geometric modification is confined to the boundary layer.
+The tool-jig example is used as a practical rounded-slot meshing audit. It separates two effects that are easily confused in coarse models: a swept Q4 mesh can be made conforming, but its rounded slot boundary is still represented by chord segments; the local C5 construction keeps the circular end caps in the element interpolation while leaving the straight parts of the model as ordinary Q4 cells. The model is a two-dimensional version of the tool-jig geometry with $E=2.0\times 10^{11}$, $\nu=0.3$, thickness $\tau=0.01$, and a uniform top traction. The left edge is fixed and the response is compared against a high-resolution swept-Q4 reference with $N=64$.
 
-The cut-cell stiffness is evaluated as a condensed subtriangulation. A temporary centroid node $g$ is introduced inside $\Omega_c$, and the polygon is divided into constant-strain triangles
-\begin{equation}
-  T_m=[i,\,i+1,\,g],
-  \qquad
-  i=1,\ldots,n_c ,
-  \label{eq:cut_cell_subtriangles}
-\end{equation}
-with cyclic indexing. The uncondensed stiffness of the polygon is assembled from the triangular contributions,
-\begin{equation}
-  \mathbf{K}^{\ast}_c
-  =
-  \sum_{m=1}^{n_c}
-  \int_{T_m}
-  \mathbf{B}_m^T\mathbf{C}\mathbf{B}_m\,t\,dA ,
-  \label{eq:cut_cell_uncondensed_stiffness}
-\end{equation}
-where $\mathbf{C}$ is the plane-stress material law matrix and $t$ is the thickness. Splitting the degrees of freedom into the external polygon nodes $a$ and the temporary centroid node $g$ gives
-\begin{equation}
-  \mathbf{K}^{\ast}_c
-  =
-  \begin{bmatrix}
-    \mathbf{K}_{aa} & \mathbf{K}_{ag}\\
-    \mathbf{K}_{ga} & \mathbf{K}_{gg}
-  \end{bmatrix}.
-  \label{eq:cut_cell_partitioned_stiffness}
-\end{equation}
-The centroid unknowns are statically condensed,
-\begin{equation}
-  \mathbf{K}_c
-  =
-  \mathbf{K}_{aa}
-  -
-  \mathbf{K}_{ag}\mathbf{K}_{gg}^{-1}\mathbf{K}_{ga}.
-  \label{eq:cut_cell_condensed_stiffness}
-\end{equation}
-This cut-cell construction is included to study practical meshing compatibility with uniform Q4 backgrounds. It is not presented as a new optimal polygonal finite element. In particular, exact curved-boundary quadrature, small-cut-cell stabilization, and systematic merge rules for very small C4 cells are left as implementation refinements.
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.98\textwidth]{../output/fig16_tool_jig/fig16_tool_jig_swept_q4_c5_coarse_levels.pdf}
+  \caption{Tool-jig rounded-slot meshes used in the coarse-level audit. The swept Q4 meshes are conforming but represent the rounded slot by chordal edges. The Q4+C5 meshes replace only the local rounded cap cells with five-node curved-boundary cells.}
+  \label{fig:tool_jig_swept_q4_c5_meshes}
+\end{figure}
+
+Figure~\ref{fig:tool_jig_swept_q4_c5_meshes} shows the two coarsest levels of the adopted mesh sequence. At $N=1$, the swept Q4 model has 16 Q4 elements and 64 displacement degrees of freedom, whereas the Q4+C5 model has the same total number of cells, four C5 cells, and 72 displacement degrees of freedom. At $N=2$, the corresponding meshes have 64 cells, with eight C5 cells in the local curved-boundary model. Connectivity audits for these coarse meshes report no missing references, repeated element nodes, over-connected edges, or hanging edges.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Tool-jig swept-Q4 and Q4+C5 results relative to the swept-Q4 $N=64$ reference solution.}
+  \label{tab:tool_jig_swept_q4_c5_results}
+  \resizebox{\textwidth}{!}{%
+    \input{../output/fig16_tool_jig/fig16_tool_jig_swept_q4_c5_q4refN64_table.tex}
+  }
+\end{table}
+
+The numerical comparison in Table~\ref{tab:tool_jig_swept_q4_c5_results} and Fig.~\ref{fig:tool_jig_swept_q4_c5_errors} is used as a mesh audit. The C5 replacement gives consistently but modestly lower strain-energy and loaded-corner displacement errors at the same nominal level. The improvement is largest in the very coarse meshes and becomes small after the rounded slot is already well resolved by the swept Q4 mesh. The point-stress check near the upper-left rounded slot shows stronger sensitivity to sampling location and local stress recovery, so it is treated only as a diagnostic indicator.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.80\textwidth]{../output/fig16_tool_jig/fig16_tool_jig_swept_q4_c5_q4refN64_errors.pdf}
+  \caption{Tool-jig reference-error trends for the swept Q4 and Q4+C5 meshes, measured against the swept-Q4 $N=64$ reference solution. The curves are mesh-assessment trends, not theoretical convergence-rate plots.}
+  \label{fig:tool_jig_swept_q4_c5_errors}
+\end{figure}

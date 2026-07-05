@@ -1,0 +1,17 @@
+status = PASS
+nodes = 65775
+dofs = 131550
+elements = 128608
+missing_refs = 0
+repeated_nodes = 0
+duplicate_coordinates = 0
+non_positive_area = 0
+over_connected_edges = 0
+free_edges = 2946
+expected_free_edges = 2946
+hanging_edges = 0
+min_area = 1.3951759887567091e-08
+max_area = 2.71930526997122e-07
+boundary_counts = {'outer': 1410, 'lower_fixed': 512, 'upper_fixed': 512, 'right_loaded': 512}
+boundary_radius_error = {'lower_fixed': 5.204170427930421e-18, 'upper_fixed': 1.3877787807814457e-17, 'right_loaded': 1.3877787807814457e-17}
+boundary_radius_limit = 2e-06

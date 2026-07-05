@@ -13,9 +13,11 @@ from .mesh import Mesh
 from .sector import (
     AnnularSectorGeometry,
     AnnularSectorTrigGeometry,
+    DiskSectorTrigGeometry,
     SectorGeometry,
     annular_sector_stiffness,
     annular_sector_trig_stiffness,
+    disk_sector_trig_stiffness,
     sector_stiffness,
 )
 from .solid import (
@@ -94,6 +96,10 @@ def assemble_stiffness(
             center = np.asarray(mesh.metadata.get("center"), dtype=float).reshape(2)
             geometry = AnnularSectorTrigGeometry.from_nodes(center, coords)
             ke = annular_sector_trig_stiffness(geometry, coords, D, thickness)
+        elif element_type == "DISK_SECTOR_TRIG":
+            center = np.asarray(mesh.metadata.get("center"), dtype=float).reshape(2)
+            geometry = DiskSectorTrigGeometry.from_nodes(center, coords)
+            ke = disk_sector_trig_stiffness(geometry, coords, D, thickness)
         elif element_type == "SECTOR":
             center = np.asarray(mesh.metadata.get("center"), dtype=float).reshape(2)
             geometry = SectorGeometry.from_nodes(center, coords[1], coords[2])

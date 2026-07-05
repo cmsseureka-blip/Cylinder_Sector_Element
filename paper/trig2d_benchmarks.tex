@@ -1,0 +1,261 @@
+\section{Element Diagnostics and Circular-Domain Benchmarks}
+\label{sec:trig2d_benchmarks}
+
+This section evaluates the DS4/AS6 trigonometric sector family before introducing the local C5 cell. The geometric motivation and angular-basis construction have already been given in Section~\ref{sec:element_formulation}; they are not repeated here. The purpose of the present section is to check the elements themselves: local consistency, assembled patch behavior, circular-boundary geometry error, and representative disk/annulus response. The optional C5 cell and practical meshing example are treated separately in Section~\ref{sec:transition_and_meshing}.
+
+\subsection{Benchmark Overview}
+\label{sec:element_benchmark_overview}
+
+The benchmark sequence is summarized in Table~\ref{tab:benchmark_overview}. The first two checks are prerequisite diagnostics: they verify partition of unity, nodal interpolation, rigid modes, and Cartesian constant-strain reproduction at the element and mesh levels. The geometry checks then isolate the chordal boundary error of straight-sided low-order meshes. The Lame problem gives a non-affine annular stress benchmark.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Benchmark sequence for the DS4/AS6 sector family.}
+  \label{tab:benchmark_overview}
+  \resizebox{\textwidth}{!}{%
+  \begin{tabular}{llll}
+    \hline
+    Benchmark & Element & Purpose & Reference \\
+    \hline
+    Single-element diagnostic & DS4, AS6 & local consistency checks & exact affine field \\
+    Angular-space ablation & poly-AS6, AS6 & coordinate-reproduction effect & exact circular geometry \\
+    Multi-element patch test & DS4 disk, AS6 annulus & assembled constant-strain reproduction & exact affine field \\
+    Geometry comparison & DS4 vs T3, AS6 vs Q4 & chordal boundary error & exact circular geometry \\
+    Lame annulus pressure & AS6 & annular stress/displacement response & analytical solution \\
+    \hline
+  \end{tabular}
+  }
+\end{table}
+
+\subsection{Single-Element Consistency Diagnostics}
+\label{sec:trig6_single_element_checks}
+
+This check isolates the local interpolation properties of one cell before any assembly effects are introduced.
+The first check uses one DS4 disk-sector cell and one AS6 annular-sector cell. The sampled points and prescribed displacement modes for the annular case are shown in Fig.~\ref{fig:trig6_single_element_diagnostic}; the DS4 check uses the same angular basis with the inner side collapsed to the center node. The diagnostic quantities are the partition-of-unity error, nodal interpolation error, relative area error, quadrature-point minimum Jacobian, normalized translation and rigid-rotation energies, and the maximum constant-strain patch error. The normalized energy measure is
+\begin{equation}
+  \widehat{E}(\mathbf{d})
+  =
+  \frac{|\mathbf{d}^{T}\mathbf{K}_{e}\mathbf{d}|}
+       {\lambda_{\max}(\mathbf{K}_{e})\mathbf{d}^{T}\mathbf{d}},
+  \label{eq:trig6_normalized_mode_energy}
+\end{equation}
+where $\lambda_{\max}$ is the largest eigenvalue of the element stiffness matrix.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.58\textwidth]{../output/trig2d_examples/single_element_diagnostic.pdf}
+  \caption{Single-element diagnostic setting for the two-dimensional AS6 annular-sector element. Translation, in-plane rigid rotation, and a Cartesian constant-strain field are prescribed at the nodes and checked inside the element. The DS4 disk-sector check uses the same angular basis with the center node replacing the inner radial line.}
+  \label{fig:trig6_single_element_diagnostic}
+\end{figure}
+
+\begin{table}[htbp]
+  \centering
+  \caption{Single-element diagnostics for the DS4 disk-sector and AS6 annular-sector elements. The reported $\min J_q$ is the minimum Jacobian determinant at the quadrature points, not the pointwise minimum over the closed domain.}
+  \label{tab:trig6_diagnostics}
+  \resizebox{\textwidth}{!}{%
+    \input{../output/trig2d_transition/trig6_diagnostics_table.tex}
+  }
+\end{table}
+
+Table~\ref{tab:trig6_diagnostics} confirms the basic implementation checks to round-off accuracy. The DS4 element has a polar center, so the exact mapping has $J=0$ at $r=0$; however, the quadrature-point minimum remains positive. Both DS4 and AS6 recover rigid translation, in-plane rigid rotation, and the Cartesian constant-strain patch to numerical precision, consistent with the circular-coordinate reproduction property in Eq.~\eqref{eq:trig_basis_reproduces_circle}.
+
+To isolate the role of the angular interpolation space, Table~\ref{tab:angular_space_consistency_ablation} compares AS6 with a polynomial ablation variant denoted by poly-AS6. Both variants use the same six nodes and the same exact circular sector mapping for integration; only the angular displacement basis is changed. The poly-AS6 variant uses the ordinary quadratic basis $P_2(s)$ through the three angular nodes, whereas AS6 uses the trigonometric basis that reproduces $1$, $\cos\theta$, and $\sin\theta$. The coordinate error $e_{coord}$ is the maximum normalized error in reproducing the Cartesian coordinate functions over the element.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Effect of angular interpolation space on coordinate reproduction and consistency. Both variants use an exact circular boundary; the difference is the angular displacement basis.}
+  \label{tab:angular_space_consistency_ablation}
+  \resizebox{\textwidth}{!}{%
+    \input{../output/trig2d_transition/angular_space_consistency_ablation_table.tex}
+  }
+\end{table}
+
+The comparison shows that exact circular geometry alone is insufficient. With the same exact boundary, the polynomial angular basis leaves a nonzero coordinate-reproduction error and produces finite rigid-rotation energy and patch error. The proposed trigonometric angular space removes these errors to round-off level, which is the mechanism tested again at the assembled mesh level below.
+
+\subsection{Multi-Element Patch Tests}
+\label{sec:trig6_multi_element_patch}
+
+This check verifies whether the same coordinate-reproduction behavior survives node sharing and global assembly.
+The second check verifies that the single-element behavior persists after assembly. For the disk case, a full disk is assembled from several DS4 sectors that share a single center node. The outer boundary nodes are prescribed from the Cartesian affine displacement field, and the center node is left free. For the annular case, a quarter-annular AS6 mesh with three radial divisions and four angular divisions is used. The same affine displacement field is applied on the boundary:
+\begin{equation}
+  u=\varepsilon_{xx}x+\frac{1}{2}\gamma_{xy}y,
+  \qquad
+  v=\varepsilon_{yy}y+\frac{1}{2}\gamma_{xy}x .
+  \label{eq:trig6_multi_element_affine_field}
+\end{equation}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.44\textwidth]{../output/ds4_disk_benchmarks/ds4_disk_patch_mesh.pdf}
+  \caption{Full disk patch assembled from DS4 sectors. All sectors share one center node, while the outer boundary is prescribed from the affine displacement field.}
+  \label{fig:ds4_disk_patch_mesh}
+\end{figure}
+
+\begin{table}[htbp]
+  \centering
+  \caption{Multi-element DS4 full-disk patch diagnostic. Here $r_f$ is the normalized residual of the exact affine field on the free center degrees of freedom.}
+  \label{tab:ds4_disk_patch}
+  \input{../output/ds4_disk_benchmarks/ds4_disk_patch_table.tex}
+\end{table}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.46\textwidth]{../output/trig2d_transition/trig6_multi_element_patch_mesh.pdf}
+  \caption{Multi-element AS6 patch mesh. Boundary nodes are prescribed from the affine displacement field, and the interior nodes are solved as free degrees of freedom.}
+  \label{fig:trig6_multi_element_patch}
+\end{figure}
+
+\begin{table}[htbp]
+  \centering
+  \caption{Multi-element AS6 annular patch diagnostic. Here $r_f$ is the normalized residual of the exact affine field on the free degrees of freedom.}
+  \label{tab:trig6_multi_element_patch}
+  \resizebox{\textwidth}{!}{%
+    \input{../output/trig2d_transition/trig6_multi_element_patch_table.tex}
+  }
+\end{table}
+
+Tables~\ref{tab:ds4_disk_patch} and~\ref{tab:trig6_multi_element_patch} confirm that the coordinate-reproduction property also survives assembly. The DS4 disk retains the expected three rigid-body modes with a shared center node, and the AS6 annular patch gives residual and strain errors near round-off level. These tests are used as consistency checks before the non-affine annular benchmark.
+
+A filled-disk affine radial expansion was also checked to verify that the shared DS4 center-node construction does not introduce a spurious constraint. The displacement, strain, strain-energy, reaction, and center-node displacement errors remained at round-off level; the detailed table is omitted here because the test exercises the same Cartesian affine field reproduction already confirmed by the patch diagnostics.
+
+\subsection{Straight-Sided Geometry Benchmarks}
+\label{sec:q4_geometry_benchmark}
+
+This subsection isolates the difference between a circular element boundary and a chordal straight-sided boundary. The comparison is geometric by design and should not be interpreted as a general accuracy theorem.
+
+\subsubsection{DS4 Versus Two-Triangle Fan}
+\label{sec:ds4_t3_geometry}
+
+A single half-disk sector is compared using the DS4 cell and a two-triangle T3 fan with the same four nodes. The DS4 boundary is the exact circular arc. The T3 fan connects the same boundary nodes by two straight chords, as shown in Fig.~\ref{fig:ds4_vs_t3_geometry}. Under the affine radial-expansion field
+\begin{equation}
+  u=\alpha x,
+  \qquad
+  v=\alpha y ,
+  \label{eq:ds4_affine_expansion_field}
+\end{equation}
+the strain is constant, so the remaining error in the T3 fan comes from the chordal domain area rather than from the linear displacement field itself.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.72\textwidth]{../output/ds4_disk_benchmarks/ds4_vs_t3_geometry.pdf}
+  \caption{DS4 disk-sector cell and two-T3 fan using the same center, start, mid-angle, and end nodes. The T3 model retains a chordal boundary even though it has the same nodal count.}
+  \label{fig:ds4_vs_t3_geometry}
+\end{figure}
+
+\begin{table}[htbp]
+  \centering
+  \caption{DS4 versus two-T3 fan geometry benchmark for a half disk. Here $e_A$ is the area error and $e_U$ is the strain-energy error under the affine radial-expansion field.}
+  \label{tab:ds4_vs_t3_geometry}
+  \resizebox{\textwidth}{!}{%
+    \input{../output/ds4_disk_benchmarks/ds4_vs_t3_geometry_table.tex}
+  }
+\end{table}
+
+Table~\ref{tab:ds4_vs_t3_geometry} shows the role of the circular boundary directly. The DS4 sector has zero circular-boundary and area error for this geometry, whereas the same-node T3 fan retains a nonzero sagitta and a large area and energy error for the half-disk example.
+
+\subsubsection{AS6 Versus Straight-Sided Q4 Annular Mesh}
+\label{sec:as6_q4_geometry}
+
+The annular counterpart compares the trigonometric AS6 mesh with a standard straight-sided Q4 mesh using the same polar grid nodes. The Q4 mesh is useful and conforming, but its circular boundaries are represented by chords. The comparison therefore quantifies the geometric boundary error that remains in a low-order straight-sided discretization.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.86\textwidth]{../output/trig2d_examples/q4_chord_mesh_refinement.pdf}
+  \caption{Straight-sided Q4 annular-sector meshes used for the geometry benchmark. The dashed curves show the exact circular boundaries; the solid Q4 edges approximate them by chords.}
+  \label{fig:q4_chord_mesh_refinement}
+\end{figure}
+
+A prescribed radial-displacement problem is solved on the same annular sector. Table~\ref{tab:q4_geometry_check} reports the Q4 area error together with reaction-force and maximum von Mises stress ratios relative to the trigonometric annular-sector result.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Straight-sided Q4 annular-sector geometry benchmark quantifying the chordal boundary effect.}
+  \label{tab:q4_geometry_check}
+  \input{../output/plate2d_q4_comparison_table.tex}
+\end{table}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.72\textwidth]{../output/compare_q4_annular_sector.png}
+  \caption{Representative Q4 geometry-benchmark results. The Q4 area error decreases as more chord segments are used to approximate the circular boundary, whereas the trigonometric annular-sector element removes this boundary-geometry error at the element level.}
+  \label{fig:q4_geometry_check_results}
+\end{figure}
+
+With 12 straight-sided Q4 elements, the area error is about $1.14\times10^{-2}$. Refining the circumferential direction reduces this error, but it does so by adding chord segments. The trigonometric annular-sector mesh removes this particular geometric error without changing the circular boundary into a polygonal chain.
+
+\subsection{Lame Annulus Pressure Benchmark}
+\label{sec:lame_2d_cylinder_benchmark}
+
+The Lame annulus is non-affine, so it checks the response beyond the rigid-motion and constant-strain diagnostics.
+A quarter annulus is next considered under internal pressure. The geometry is $R_i=0.5$, $R_o=1.0$, and $0\leq\theta\leq\pi/2$. The material is plane stress with $E=210$ GPa and $\nu=0.30$, the thickness is $\tau=1$, and the inner pressure is $p_i=1$ MPa. Symmetry conditions are imposed on the two radial planes, while the outer boundary is traction-free. For the trigonometric and exact curved-sector meshes, the pressure resultant is integrated on the circular inner boundary. For the straight-sided Q4 mesh, the same load is applied on the chordal inner edge of the Q4 approximation.
+
+The analytical Lame stress field is
+\begin{equation}
+  \sigma_{RR}=A-\frac{B}{R^2},
+  \qquad
+  \sigma_{\theta\theta}=A+\frac{B}{R^2},
+  \label{eq:lame_2d_stress}
+\end{equation}
+where
+\begin{equation}
+  A=\frac{p_i R_i^2}{R_o^2-R_i^2},
+  \qquad
+  B=\frac{p_i R_i^2R_o^2}{R_o^2-R_i^2}.
+\end{equation}
+For plane stress, the corresponding radial displacement is
+\begin{equation}
+  u_R(R)=
+  \frac{(1-\nu)AR+(1+\nu)B/R}{E}.
+  \label{eq:lame_2d_plane_stress_displacement}
+\end{equation}
+The reported displacement error is the relative $L^2$ error of $u_R$, and the stress error is the relative $L^2$ error of $(\sigma_{RR},\sigma_{\theta\theta})$.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.76\textwidth]{../output/lame_2d/lame_2d_cylinder_meshes.pdf}
+  \caption{Representative meshes for the two-dimensional Lame benchmark. The trigonometric annular-sector mesh keeps the circular boundary at the element level, whereas the straight-sided Q4 mesh represents the same annulus by chordal edges.}
+  \label{fig:lame_2d_meshes}
+\end{figure}
+
+\begin{table}[htbp]
+  \centering
+  \caption{Two-dimensional Lame benchmark errors for the quarter annulus.}
+  \label{tab:lame_2d_results}
+  \input{../output/lame_2d/lame_2d_cylinder_results_table.tex}
+\end{table}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.84\textwidth]{../output/lame_2d/lame_2d_cylinder_errors.pdf}
+  \caption{Relative error trends for the two-dimensional Lame benchmark plotted against displacement DOF.}
+  \label{fig:lame_2d_errors}
+\end{figure}
+
+The one-element comparison highlights both geometric and interpolation effects. With one quarter-annular cell, the Q4 chordal mesh gives $e_u=4.511\times10^{-1}$, whereas the trigonometric element gives $e_u=3.400\times10^{-2}$. This large difference includes the chordal boundary approximation in the Q4 mesh. The comparison with the curved4 sector is more specific: both AS6 and curved4 remove the chordal boundary error, so their difference cannot be attributed to boundary geometry alone. The lower coarse-mesh radial-displacement error of AS6, compared with $e_u=1.478\times10^{-1}$ for curved4, indicates the effect of the coordinate-reproducing angular space itself. The proposed basis reproduces $\cos\theta$ and $\sin\theta$, whereas the ordinary angular interpolation of the curved4 sector does not. Thus the benchmark separates two effects that are often combined in curved-domain analysis: exact circular-boundary representation and Cartesian-coordinate reproduction.
+
+The stress error decreases under refinement for all three discretizations. At higher refinement, the AS6 and curved-sector stress curves are close because the remaining stress error is governed mainly by the radial interpolation order rather than by the angular boundary representation.
+
+\subsection{Benchmark Summary}
+\label{sec:element_benchmark_scope}
+
+The findings are summarized in Table~\ref{tab:benchmark_findings}. The diagnostics verify the coordinate-reproduction mechanism at the element and mesh levels, whereas the Lame benchmark separates the benefit of exact circular-boundary representation from the remaining error associated with radial interpolation.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Summary of Section~\ref{sec:trig2d_benchmarks} benchmark findings.}
+  \label{tab:benchmark_findings}
+  \resizebox{\textwidth}{!}{%
+  \begin{tabular}{ll}
+    \hline
+    Finding & Supported by \\
+    \hline
+    DS4 handles disk-center sectors without redundant center nodes & single-element and full-disk patch checks \\
+    AS6 represents annular sectors with exact circular boundaries & AS6 geometry and Lame benchmarks \\
+    Both cells reproduce Cartesian affine fields & single- and multi-element patch tests \\
+    Exact circular geometry alone does not guarantee consistency & angular-space ablation and AS6--curved4 comparison \\
+    Straight-sided low-order meshes retain chordal geometry error & T3/Q4 comparisons \\
+    AS6 converges on non-affine annular stress fields & Lame annulus pressure benchmark \\
+    \hline
+  \end{tabular}
+  }
+\end{table}

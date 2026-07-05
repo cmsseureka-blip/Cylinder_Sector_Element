@@ -1,0 +1,79 @@
+# mesh = strap_end_swept_q4_n2
+# node_id and element connectivity are 1-based.
+# normalized strap-end coordinates: inner radius = 1, outer radius = 2.
+[meta]
+N = 2
+inner_radius = 1.0
+outer_radius = 2.0
+node_count = 12
+element_count = 6
+Q4_elements = 6
+
+[nodes]
+# node_id, x, y
+1, 0, 1
+2, 1, 0
+3, 0, -1
+4, -1, 0
+5, 0, 2
+6, 2, 0
+7, 0, -2
+8, -2, 0
+9, -2, -2
+10, -2, 2
+11, -0.707106781187, 0.707106781187
+12, -0.707106781187, -0.707106781187
+
+[elements]
+# element_id, kind, node_ids
+1, Q4, 1 5 6 2
+2, Q4, 2 6 7 3
+3, Q4, 3 7 9 12
+4, Q4, 9 8 4 12
+5, Q4, 8 10 11 4
+6, Q4, 5 1 11 10
+
+
+# mesh = strap_end_hybrid_as6_c5_n2
+# node_id and element connectivity are 1-based.
+# normalized strap-end coordinates: inner radius = 1, outer radius = 2.
+[meta]
+N = 2
+inner_radius = 1.0
+outer_radius = 2.0
+node_count = 20
+element_count = 6
+AS6_elements = 2
+C5_elements = 4
+
+[nodes]
+# node_id, x, y
+1, 0, 1
+2, -0.707106781187, 0.707106781187
+3, -1, 0
+4, -0.707106781187, -0.707106781187
+5, 0, -1
+6, 1, 0
+7, 0.707106781187, 0.707106781187
+8, 0.707106781187, -0.707106781187
+9, 0, 2
+10, 1.41421356237, 1.41421356237
+11, 2, 0
+12, 1.41421356237, -1.41421356237
+13, 0, -2
+14, -2, 0
+15, -0.382683432365, 0.923879532511
+16, -2, 2
+17, -0.923879532511, 0.382683432365
+18, -0.923879532511, -0.382683432365
+19, -2, -2
+20, -0.382683432365, -0.923879532511
+
+[elements]
+# element_id, kind, node_ids
+1, C5, 1 15 2 16 9
+2, C5, 3 18 4 19 14
+3, AS6, 6 11 7 10 1 9
+4, AS6, 5 13 8 12 6 11
+5, C5, 2 17 3 14 16
+6, C5, 4 20 5 13 19

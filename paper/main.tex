@@ -10,7 +10,7 @@
 \usepackage[numbers,sort&compress]{natbib}
 \usepackage[colorlinks=true,linkcolor=blue,citecolor=blue,urlcolor=blue]{hyperref}
 
-\title{A Coordinate-Reproducing Trigonometric Annular-Sector Element for Two-Dimensional Circular Domains}
+\title{A Coordinate-Reproducing Trigonometric Sector Element Family for Two-Dimensional Circular Domains}
 \author{Author Name}
 \date{}
 
@@ -19,13 +19,13 @@
 \maketitle
 
 \begin{abstract}
-This paper presents a six-node trigonometric annular-sector element for two-dimensional small-strain analysis of circular domains. The motivation is that a straight-sided low-order quadrilateral approximates circular boundaries by chords, whereas an exact circular mapping combined with an ordinary polynomial angular interpolation does not automatically reproduce the Cartesian coordinate functions associated with rigid rotation and constant strain fields. To remove this mismatch, the angular interpolation is built from a three-point trigonometric basis that exactly reproduces $1$, $\cos\theta$, and $\sin\theta$ over each sector. The resulting tensor-product interpolation contains $1$, $x$, and $y$ on the annular sector, so Cartesian affine displacement fields are represented exactly in the linearized setting. Diagnostic tests confirm partition of unity, nodal interpolation, exact area integration, in-plane rigid translation and rotation, and constant-strain patch consistency to round-off accuracy. An angular-basis ablation shows that the improvement is not obtained merely by adding a middle angular node: a quadratic polynomial basis with the same three angular nodes reduces but does not eliminate circular-coordinate reproduction error. A family of four-, five-, and six-node local transition cells is also recorded for connecting the trigonometric curved edge to Q4 regions; the six-node split form is used as the default compatible transition. As a mesh-level extension, a uniform-background Q4 strategy with localized polygonal C4/C5/C6 cut cells is examined for a rounded-slot tool-jig mesh. A simple straight-sided Q4 annular-sector comparison is included to quantify the chordal geometry error that motivates the construction. The proposed formulation is a geometry-fitted two-dimensional element for small-deformation circular and annular domains, not a finite-deformation formulation and not a general-purpose replacement for arbitrary distorted quadrilateral meshes.
+This paper presents a small-strain trigonometric sector element family for two-dimensional circular domains. The family contains a four-node disk-sector cell for center-containing sectors and a six-node annular-sector cell for sectors with nonzero inner radius. The motivation is that a straight-sided low-order quadrilateral approximates circular boundaries by chords, whereas an exact circular mapping combined with an ordinary polynomial angular interpolation does not automatically reproduce the Cartesian coordinate functions associated with rigid rotation and constant strain fields. To remove this mismatch, the angular interpolation is built from a three-point trigonometric basis that exactly reproduces $1$, $\cos\theta$, and $\sin\theta$ over each sector. Single- and multi-element diagnostics confirm partition of unity, nodal interpolation, in-plane rigid-rotation consistency, and constant-strain patch behavior. A polynomial angular-basis ablation shows that exact circular geometry alone does not remove rigid-rotation and patch errors unless the angular space also reproduces the Cartesian coordinate functions. A two-dimensional Lame thick-cylinder benchmark shows the resulting reduction of coarse circular-boundary and radial-displacement errors relative to chordal Q4 and ordinary curved-sector meshes. A compact five-node C5 curved-boundary cell is also recorded as a limited local connection device between a trigonometric circular side and one straight Q4-compatible side. As a practical meshing demonstration, local C5 cells are examined in a tool-jig rounded-slot mesh. The resulting formulation provides a geometry-fitted small-strain element family for circular and annular regions with exact circular-boundary and Cartesian-coordinate reproduction.
 \end{abstract}
 
 \input{introduction}
 \input{formulation}
+\input{trig2d_benchmarks}
 \input{transition_and_meshing}
-\input{verification_and_examples}
 \input{conclusion}
 
 \bibliographystyle{unsrtnat}

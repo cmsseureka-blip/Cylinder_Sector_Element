@@ -1,19 +1,11 @@
 \section{Diagnostics and Numerical Examples}
 \label{sec:diagnostics_examples}
 
-This section checks the two-dimensional trigonometric annular-sector element, the transition cells, and the uniform-background cut-cell meshing extension. The purpose is not to claim a general convergence theorem, but to verify the basic finite element properties that follow from Sections~\ref{sec:element_formulation} and~\ref{sec:transition_and_meshing}: partition of unity, nodal interpolation, exact circular geometry, in-plane rigid-body consistency, constant-strain patch consistency, transition compatibility, benchmark behavior of the T4/T5/T6 local cells, and local meshing behavior near circular boundaries.
+This section checks the five-node local curved-boundary cell introduced in Section~\ref{sec:transition_and_meshing} and then records a rounded-slot meshing example that uses trigonometric circular cells near the curved boundary.
 
-\subsection{Six-Node Sector Diagnostics}
+\subsection{Local-Cell Diagnostic Setting}
 
-The first diagnostic uses a single annular-sector element. The numerical checks are summarized in Table~\ref{tab:trig6_diagnostics}. The partition and nodal errors are evaluated by sampling the unit natural domain. The area error compares the integrated Jacobian with the exact annular-sector area,
-\begin{equation}
-  A_{\Omega}
-  =
-  \frac{1}{2}
-  \left(R_o^2-R_i^2\right)\phi .
-  \label{eq:exact_sector_area}
-\end{equation}
-The normalized strain energy of a prescribed displacement vector $\mathbf{d}$ is defined as
+The first diagnostics are applied directly to the C5 cell of Fig.~\ref{fig:mapped_boundary_cell_c5}. The partition and nodal errors are evaluated by sampling the unit natural domain. The minimum Jacobian determinant is recorded at the quadrature points used for stiffness integration because the mapped cell is useful only when the local geometry remains nonsingular. The normalized strain energy of a prescribed displacement vector $\mathbf{d}$ is defined as
 \begin{equation}
   \widehat{E}(\mathbf{d})
   =
@@ -21,222 +13,51 @@ The normalized strain energy of a prescribed displacement vector $\mathbf{d}$ is
   {\lambda_{\max}(\mathbf{K}_{e})\mathbf{d}^{T}\mathbf{d}},
   \label{eq:normalized_mode_energy_2d}
 \end{equation}
-where $\lambda_{\max}$ is the largest eigenvalue of the element stiffness matrix. The reported values include a constant translation mode and an in-plane infinitesimal rigid rotation. The patch error $e_{patch}$ is the maximum relative strain error obtained by imposing a general Cartesian affine displacement field at the element nodes.
+where $\lambda_{\max}$ is the largest eigenvalue of the local cell stiffness matrix. The rigid-rotation diagnostic uses the in-plane infinitesimal rotation field. The patch error $e_{patch}$ is the maximum relative strain error obtained by imposing a Cartesian linear displacement field at the C5 nodes.
 
-\begin{figure}[H]
-  \centering
-  \includegraphics[width=0.62\textwidth]{../output/trig2d_examples/single_element_diagnostic.pdf}
-  \caption{Single-element diagnostic setting. The six-node sector is sampled over the natural domain, and the prescribed displacement checks include rigid translation, infinitesimal rigid rotation, and a Cartesian constant-strain patch.}
-  \label{fig:single_element_diagnostic}
-\end{figure}
+\subsection{C5 Cell Check}
+
+Table~\ref{tab:c5_diagnostics} summarizes the C5 single-cell diagnostics. The cell satisfies partition of unity and nodal interpolation to numerical precision, and it recovers the imposed Cartesian constant-strain field to round-off level for the representative nonsingular mapping. The reported minimum Jacobian is included because C5 is a compact connection cell: if a single straight side must span a strongly curved edge, mesh quality can become the limiting factor even when the interpolation identities are satisfied.
 
 \begin{table}[htbp]
   \centering
-  \caption{Single-element diagnostics for the six-node trigonometric annular-sector element.}
-  \label{tab:trig6_diagnostics}
-  \input{../output/trig2d_transition/trig6_diagnostics_table.tex}
-\end{table}
-
-All reported errors are at numerical precision. These results are the numerical counterpart of Proposition~1: once the interpolation contains $1$, $x$, and $y$ over the sector, in-plane rigid translation, in-plane rigid rotation, and Cartesian constant-strain fields are represented exactly in the small-strain setting.
-
-\subsection{Angular-Basis Ablation}
-
-The next diagnostic isolates the role of the trigonometric angular basis. Three angular interpolations are compared over the same sector angle $\phi$: a two-node linear basis, a three-node quadratic polynomial basis, and the proposed three-node trigonometric basis. The quadratic polynomial functions are
-\begin{equation}
-  P_1(s)=2\left(s-\frac{1}{2}\right)(s-1),
-  \qquad
-  P_2(s)=4s(1-s),
-  \qquad
-  P_3(s)=2s\left(s-\frac{1}{2}\right).
-  \label{eq:p2_angular_basis}
-\end{equation}
-These are ordinary second-order Lagrange functions at $s=0$, $s=1/2$, and $s=1$; no cubic term is involved.
-
-The circular-coordinate reproduction error is measured by
-\begin{equation}
-  e_{circ}
-  =
-  \max_{0\leq s\leq1}
-  \left\|
-  \sum_b \widetilde{\Psi}_b(s)
-  \begin{bmatrix}
-    \cos\theta_b \\
-    \sin\theta_b
-  \end{bmatrix}
-  -
-  \begin{bmatrix}
-    \cos\theta(s) \\
-    \sin\theta(s)
-  \end{bmatrix}
-  \right\|_2 ,
-  \label{eq:circular_reproduction_error_2d}
-\end{equation}
-where $\widetilde{\Psi}_b$ denotes the angular basis being tested. Table~\ref{tab:angular_basis_ablation_2d} shows that adding a middle angular node and using a quadratic polynomial basis reduces the reproduction error, but it does not remove it. The trigonometric basis gives round-off-level reproduction because it is constructed directly from $1$, $\cos\theta$, and $\sin\theta$.
-
-\begin{figure}[H]
-  \centering
-  \includegraphics[width=0.92\textwidth]{../output/trig2d_examples/angular_basis_ablation_geometry.pdf}
-  \caption{Geometric interpretation of the angular-basis ablation. A two-node linear edge gives a chord, a three-node quadratic polynomial edge reduces the geometric mismatch, and the trigonometric basis reproduces the circular edge exactly for the same three angular node locations.}
-  \label{fig:angular_basis_ablation_geometry}
-\end{figure}
-
-\begin{table}[htbp]
-  \centering
-  \caption{Angular-basis ablation for circular-coordinate reproduction.}
-  \label{tab:angular_basis_ablation_2d}
-  \input{../output/trig2d_transition/angular_basis_ablation_2d_table.tex}
-\end{table}
-
-This distinction matters for interpretation. The proposed element is not simply a higher-node quadrilateral. Its central feature is that the angular interpolation space contains the circular coordinate functions needed by Eq.~\eqref{eq:intro_circular_coordinates}. A polynomial $P_2$ edge may look visually similar for a moderate sector angle, but the remaining coordinate error is enough to prevent exact affine reproduction over the circular mapping.
-
-\subsection{Transition Element Diagnostics}
-
-The six-node transition element in Section~\ref{sec:transition6_formulation} is checked in the same way. Table~\ref{tab:transition6_diagnostics} reports partition of unity, nodal interpolation, the minimum Jacobian determinant, in-plane rigid-rotation energy, the single transition-element patch error, and a mixed-patch error for a small assembly containing a trigonometric sector, a transition element, and two Q4-compatible elements.
-
-\begin{table}[htbp]
-  \centering
-  \caption{Diagnostics for the six-node transition element and a mixed trig6--transition--Q4-compatible patch.}
-  \label{tab:transition6_diagnostics}
+  \caption{Single-cell diagnostics for the five-node C5 mapped curved-boundary cell.}
+  \label{tab:c5_diagnostics}
   \resizebox{\textwidth}{!}{%
-    \input{../output/trig2d_transition/transition6_diagnostics_table.tex}
+    \input{../output/trig2d_transition/c5_diagnostics_table.tex}
   }
 \end{table}
 
-The transition element preserves the affine patch to numerical precision. This result supports its intended use as a compatibility layer. It does not imply that an arbitrary unstructured mesh of transition elements will be optimal; it only shows that the proposed blending construction does not break the basic affine consistency when used in a compatible patch.
+Thus, for a nonsingular mapped cell, C5 preserves the interpolation identities required for a local curved-boundary insert.
 
-\subsection{Transition-Node Coupling Example}
-\label{sec:transition_node_example}
-
-The practical role of the transition node is illustrated by the mixed patch in Fig.~\ref{fig:transition_element_geometry}. The split-linear side of the transition element contains the three nodes 4, 5, and 6. Node 5 is not treated as a hanging node. Instead, it is used as an ordinary shared global node where two standard Q4-compatible edges meet:
-\begin{equation}
-  T6=[1,2,3,4,5,6],
-  \qquad
-  Q4_1=[4,7,8,5],
-  \qquad
-  Q4_2=[5,9,10,6].
-  \label{eq:transition_node_patch_connectivity}
-\end{equation}
-Thus the curved three-node trigonometric edge is connected to a locally split straight-sided Q4 mesh without imposing a multipoint constraint. The middle transition node 5 carries the same displacement unknowns for the transition element, the lower Q4 element, and the upper Q4 element. The interface is therefore $C^0$-compatible by ordinary finite element assembly.
-
-\begin{figure}[H]
-  \centering
-  \includegraphics[width=0.58\textwidth]{../output/trig2d_examples/transition_node_coupling.pdf}
-  \caption{Mixed patch used to illustrate the role of the transition node. Node 5 is assembled as a shared global node of the transition element and the two neighboring Q4-compatible elements.}
-  \label{fig:transition_node_coupling_example}
-\end{figure}
-
-For this patch, the affine displacement field
-\begin{equation}
-  u=\varepsilon_{xx}x+\frac{1}{2}\gamma_{xy}y,
-  \qquad
-  v=\varepsilon_{yy}y+\frac{1}{2}\gamma_{xy}x
-  \label{eq:transition_node_affine_field}
-\end{equation}
-is prescribed at all global nodes. The transition element, the two Q4-compatible elements, and the adjacent trigonometric sector all recover the same constant strain to round-off level; the resulting mixed-patch error is reported in Table~\ref{tab:transition6_diagnostics}. This is the intended use case for the transition node: it converts one curved trigonometric edge into two ordinary Q4 edges while preserving displacement compatibility and affine consistency in the small-strain setting.
-
-\subsection{Tool-Jig Benchmark with T4, T5, and T6 Transition Cells}
-\label{sec:tool_jig_t456_benchmark}
-
-The four-, five-, and six-node local transition cells are next compared in a rounded-slot tool-jig benchmark. The geometry follows the tool-jig layout used in the literature example: a rectangular plate contains a central slot with two circular ends. The local transition cells are placed only near the rounded slot ends, while the remaining region is meshed with standard Q4 cells. The suffix NS denotes the no-sweep mesh pattern, in which no radial collar is swept around the circular end; instead, only the local boundary cells are replaced by T4, T5, or T6 transition cells.
-
-\begin{figure}[H]
-  \centering
-  \includegraphics[width=0.98\textwidth]{../output/literature_mesh_transition_study/tool_jig_no_sweep_t4ns_t5ns_t6ns_mesh.pdf}
-  \caption{No-sweep tool-jig meshes using the local transition-cell family. T4NS uses four-node collapsed curved cells, T5NS uses five-node trig-to-linear cells, and T6NS uses six-node split transition cells.}
-  \label{fig:tool_jig_t456_transition_meshes}
-\end{figure}
-
-\begin{figure}[H]
-  \centering
-  \includegraphics[width=0.70\textwidth]{../output/literature_mesh_transition_study/tool_jig_no_sweep_t4ns_t5ns_t6ns_convergence.pdf}
-  \caption{Relative strain-energy error for the T4NS, T5NS, and T6NS no-sweep tool-jig meshes. The curve is used as a benchmark trend against the internal reference solution, not as a theoretical convergence-rate claim.}
-  \label{fig:tool_jig_t456_transition_convergence}
-\end{figure}
-
-\begin{table}[htbp]
-  \centering
-  \caption{Final-refinement results for the no-sweep tool-jig benchmark at $N=16$. Here $U$ is the strain energy and $e_U^{ref}$ is the relative strain-energy error against the internal reference solution used for this mesh study.}
-  \label{tab:tool_jig_t456_transition_summary}
-  \input{../output/literature_mesh_transition_study/tool_jig_t456_transition_summary_table.tex}
-\end{table}
-
-The benchmark shows the expected hierarchy. T4NS gives the lowest node count and the simplest local cell, but its collapsed side makes it less accurate on coarse meshes. T5NS and T6NS are close in the refined cases because both retain the trigonometric curved edge and connect the circular slot to a straight Q4-compatible side. T6NS uses more degrees of freedom because the split-linear side carries the middle transition node, but this is also the form that connects most naturally to two adjacent Q4 edges. The result supports using T4 and T5 as compact diagnostic or local alternatives, while keeping T6 as the default compatible transition cell.
-
-\subsection{Local Use in a Tool-Jig Mesh}
-\label{sec:tool_jig_hybrid_mesh}
-
-The transition construction also supports a practical meshing strategy in which the trigonometric sector element is used only near circular features. A tool-jig type plate with a circular bolt hole is considered. The left edge is constrained in the horizontal direction, a small horizontal displacement is prescribed on the right edge, and one vertical displacement is fixed to remove the remaining rigid translation. Two meshes with the same displacement DOF are compared. In the all-Q4 mesh, the hole boundary is approximated by straight chordal segments. In the hybrid mesh, the same surrounding Q4 grid is retained, but the local collar around the hole is replaced by four trigonometric transition elements, shown in light blue in Fig.~\ref{fig:tool_jig_hybrid_mesh}.
-
-\begin{figure}[H]
-  \centering
-  \includegraphics[width=0.96\textwidth]{../output/tool_jig_hybrid/tool_jig_q4_vs_hybrid_mesh.pdf}
-  \caption{Meshes for the tool-jig type plate with a circular hole. The all-Q4 mesh represents the hole by chordal segments. The hybrid mesh keeps the surrounding Q4 cells close to square and uses the trigonometric transition patch only around the hole.}
-  \label{fig:tool_jig_hybrid_mesh}
-\end{figure}
-
-\begin{figure}[H]
-  \centering
-  \includegraphics[width=0.96\textwidth]{../output/tool_jig_hybrid/tool_jig_q4_vs_hybrid_stress.pdf}
-  \caption{Von Mises stress distributions for the all-Q4 and hybrid meshes under the same displacement-controlled loading. The hybrid mesh removes the chordal hole approximation and gives a higher local stress concentration around the circular feature with the same number of displacement DOF.}
-  \label{fig:tool_jig_hybrid_stress}
-\end{figure}
-
-\begin{table}[htbp]
-  \centering
-  \caption{Tool-jig type plate comparison between an all-Q4 chordal mesh and a local trigonometric-transition mesh.}
-  \label{tab:tool_jig_hybrid_metrics}
-  \resizebox{\textwidth}{!}{%
-    \input{../output/tool_jig_hybrid/tool_jig_q4_vs_hybrid_results_table.tex}
-  }
-\end{table}
-
-The comparison isolates the effect of local curved-boundary representation. Both meshes have 94 displacement DOF, but the all-Q4 mesh retains a nonzero chordal boundary error and an approximately 10\% hole-area error for the eight-sided hole approximation. The hybrid mesh removes these geometry errors while leaving most of the model as conventional Q4 cells. Under the same loading, the local maximum von Mises stress near the hole increases from $1.676\sigma_0$ to $1.834\sigma_0$, where $\sigma_0=E\bar{u}/L$ is the nominal uniaxial stress scale. This result is consistent with the intended use of the formulation: the trigonometric element is most useful as a local geometry-fitted patch around circular features, rather than as a replacement for the entire Q4 mesh.
-
-\subsection{Uniform Q4 Background with Local Cut Cells}
+\subsection{Tool-Jig Rounded-Slot Mesh Study}
 \label{sec:uniform_q4_cut_cell_example}
 
-The preceding hybrid mesh uses a local collar of transition elements. A second tool-jig mesh is used to check the alternative strategy described in Section~\ref{sec:cut_cell_extension}: keep the background Q4 cells uniform and replace only the cells intersected by the rounded slot boundary. This strategy is intended for cases where the analyst wants the non-circular part of the mesh to remain close to a structured Cartesian grid.
+The tool-jig example is used as a practical rounded-slot meshing audit. It separates two effects that are easily confused in coarse models: a swept Q4 mesh can be made conforming, but its rounded slot boundary is still represented by chord segments; the local C5 construction keeps the circular end caps in the element interpolation while leaving the straight parts of the model as ordinary Q4 cells. The model is a two-dimensional version of the tool-jig geometry with $E=2.0\times 10^{11}$, $\nu=0.3$, thickness $\tau=0.01$, and a uniform top traction. The left edge is fixed and the response is compared against a high-resolution swept-Q4 reference with $N=64$.
 
 \begin{figure}[H]
   \centering
-  \includegraphics[width=0.98\textwidth]{../output/literature_mesh_transition_study/tool_jig_uniform_q4_cut_cell_cap_detail.pdf}
-  \caption{Uniform-background Q4 meshes with local cut cells at the rounded slot boundary. The ordinary Q4 cells remain square. The colored cells are the only modified cells: C4, C5, and C6 denote polygonal boundary cells with four, five, and six external nodes, respectively.}
-  \label{fig:tool_jig_uniform_q4_cut_cell_detail}
+  \includegraphics[width=0.98\textwidth]{../output/fig16_tool_jig/fig16_tool_jig_swept_q4_c5_coarse_levels.pdf}
+  \caption{Tool-jig rounded-slot meshes used in the coarse-level audit. The swept Q4 meshes are conforming but represent the rounded slot by chordal edges. The Q4+C5 meshes replace only the local rounded cap cells with five-node curved-boundary cells.}
+  \label{fig:tool_jig_swept_q4_c5_meshes}
 \end{figure}
 
-\begin{table}[H]
-  \centering
-  \caption{Mesh audit for the uniform-background Q4 cut-cell tool-jig meshes. Here $N$ is the number of Q4 cells per slot radius, $h_Q$ is the Q4 cell size, $a_{\max}^{Q4}$ is the maximum Q4 aspect ratio, and $U$ is the computed strain energy under the prescribed displacement loading.}
-  \label{tab:tool_jig_uniform_q4_cut_cell_audit}
-  \small
-    \input{../output/literature_mesh_transition_study/tool_jig_uniform_q4_cut_cell_audit_table.tex}
-\end{table}
-
-The audit in Table~\ref{tab:tool_jig_uniform_q4_cut_cell_audit} shows the intended mesh behavior. For all four refinements, the retained Q4 cells have $h_Q$ equal in the horizontal and vertical directions and the maximum Q4 aspect ratio is exactly one. The geometric disturbance is therefore localized to a small number of cut cells along the circular boundary. The strain energy approaches a stable value as the background grid is refined, while the count of cut cells remains small compared with the number of ordinary Q4 cells. The C4 entries correspond to grazing cells where the circular boundary removes only one corner of a square. In a production implementation these cells should be merged with neighboring cut cells or stabilized; in the present study they are kept to expose the raw behavior of the uniform-background strategy.
-
-\subsection{Straight-Sided Q4 Geometry Check}
-
-Finally, a simple annular-sector calculation is included to quantify the chordal geometry error of standard straight-sided Q4 meshes. The comparison uses the same circular annular domain but represents the curved boundaries by straight quadrilateral edges. The area error therefore decreases only as the circular boundary is refined by more chord segments. Table~\ref{tab:q4_geometry_check} reports the area error, the reaction-force ratio, and the maximum von Mises stress ratio for coarse, medium, and fine Q4 meshes.
-
-\begin{figure}[H]
-  \centering
-  \includegraphics[width=0.86\textwidth]{../output/trig2d_examples/q4_chord_mesh_refinement.pdf}
-  \caption{Straight-sided Q4 annular-sector meshes used for the geometry check. The dashed curves show the exact circular boundaries; the solid Q4 edges approximate them by chords.}
-  \label{fig:q4_chord_mesh_refinement}
-\end{figure}
+Figure~\ref{fig:tool_jig_swept_q4_c5_meshes} shows the two coarsest levels of the adopted mesh sequence. At $N=1$, the swept Q4 model has 16 Q4 elements and 64 displacement degrees of freedom, whereas the Q4+C5 model has the same total number of cells, four C5 cells, and 72 displacement degrees of freedom. At $N=2$, the corresponding meshes have 64 cells, with eight C5 cells in the local curved-boundary model. Connectivity audits for these coarse meshes report no missing references, repeated element nodes, over-connected edges, or hanging edges.
 
 \begin{table}[htbp]
   \centering
-  \caption{Straight-sided Q4 annular-sector geometry check. The table is used only to quantify chordal geometry effects; it is not a convergence theorem for the proposed element.}
-  \label{tab:q4_geometry_check}
-  \input{../output/plate2d_q4_comparison_table.tex}
+  \caption{Tool-jig swept-Q4 and Q4+C5 results relative to the swept-Q4 $N=64$ reference solution.}
+  \label{tab:tool_jig_swept_q4_c5_results}
+  \resizebox{\textwidth}{!}{%
+    \input{../output/fig16_tool_jig/fig16_tool_jig_swept_q4_c5_q4refN64_table.tex}
+  }
 \end{table}
+
+The numerical comparison in Table~\ref{tab:tool_jig_swept_q4_c5_results} and Fig.~\ref{fig:tool_jig_swept_q4_c5_errors} is used as a mesh audit. The C5 replacement gives consistently but modestly lower strain-energy and loaded-corner displacement errors at the same nominal level. The improvement is largest in the very coarse meshes and becomes small after the rounded slot is already well resolved by the swept Q4 mesh. The point-stress check near the upper-left rounded slot shows stronger sensitivity to sampling location and local stress recovery, so it is treated only as a diagnostic indicator.
 
 \begin{figure}[H]
   \centering
-  \includegraphics[width=0.72\textwidth]{../output/compare_q4_annular_sector.png}
-  \caption{Representative Q4 geometry-check results. The area error decreases as more chord segments are used to approximate the circular boundary, whereas the curved trigonometric sector removes this boundary-geometry error at the element level.}
-  \label{fig:q4_geometry_check_results}
+  \includegraphics[width=0.80\textwidth]{../output/fig16_tool_jig/fig16_tool_jig_swept_q4_c5_q4refN64_errors.pdf}
+  \caption{Tool-jig reference-error trends for the swept Q4 and Q4+C5 meshes, measured against the swept-Q4 $N=64$ reference solution. The curves are mesh-assessment trends, not theoretical convergence-rate plots.}
+  \label{fig:tool_jig_swept_q4_c5_errors}
 \end{figure}
-
-The Q4 results provide a conservative reference point for the motivation of the trigonometric element. With 12 straight-sided elements, the area error is about $1.14\times10^{-2}$; increasing the number of elements reduces the error, but at the cost of additional mesh density. The trigonometric sector formulation removes this particular boundary-geometry error at the element level. The remaining questions for broader applications, such as material nonlinearity, large deformation, and three-dimensional extension, are outside the present paper.

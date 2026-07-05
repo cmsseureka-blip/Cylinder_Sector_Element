@@ -1,0 +1,8 @@
+label,N,nodes,q4_elements,other_elements
+Ultra coarse,1,466,408,0
+Very coarse,2,812,726,0
+Coarse,4,2638,2464,0
+Medium,6,4414,4192,0
+Fine,9,9434,9096,0
+Very fine,23,58758,57896,0
+Reference,50,261322,259480,0

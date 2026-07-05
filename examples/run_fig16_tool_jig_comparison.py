@@ -58,17 +58,18 @@ def main() -> None:
     stored = {}
     for nu in (0.0, 0.3):
         material = PlaneStressMaterial(young_modulus=2.0e11, poisson_ratio=nu)
-        for n_layers in (2, 4, 8):
+        for n_layers in (1, 2, 4, 8):
             for mode in ("all_q4", "hybrid"):
                 mesh = build_tool_jig_mesh(mode=mode, n_layers=n_layers)
                 result = solve_tool_jig(mesh, material)
                 rows.append(result)
-                if nu == 0.3 and n_layers in (2, 4):
+                if nu == 0.3 and n_layers in (1, 2, 4):
                     stored[(mode, n_layers)] = (mesh, result["displacement"], material)
                 print({key: value for key, value in result.items() if key != "displacement"})
 
     write_csv(rows, OUT / "fig16_tool_jig_q4_vs_hybrid.csv")
     write_latex(rows, OUT / "fig16_tool_jig_q4_vs_hybrid_table.tex")
+    draw_mesh_pair(stored[("all_q4", 1)][0], stored[("hybrid", 1)][0], OUT / "fig16_tool_jig_mesh_N1")
     draw_mesh_pair(stored[("all_q4", 2)][0], stored[("hybrid", 2)][0], OUT / "fig16_tool_jig_mesh_N2")
     draw_stress_pair(
         stored[("all_q4", 4)][0],
@@ -85,11 +86,13 @@ def build_tool_jig_mesh(
     n_layers: int,
     *,
     cap_subdivisions_per_side: int | None = None,
+    cap_radial_layers_multiplier: float = 2.0,
     x_divisions_multiplier: int = 6,
     radial_power: float = 1.0,
 ) -> MixedMesh:
+    requested_mode = mode
     if mode == "hybrid":
-        mode = "t6"
+        mode = "t5"
     if mode not in {
         "all_q4",
         "t4",
@@ -117,8 +120,11 @@ def build_tool_jig_mesh(
         raise ValueError("cap_subdivisions_per_side must be positive")
     if x_divisions_multiplier < 1:
         raise ValueError("x_divisions_multiplier must be positive")
+    if cap_radial_layers_multiplier < 1.0:
+        raise ValueError("cap_radial_layers_multiplier must be at least 1")
     if radial_power <= 0.0:
         raise ValueError("radial_power must be positive")
+    cap_radial_layers = max(n_layers, int(round(cap_radial_layers_multiplier * n_layers)))
 
     length = 25.0
     height = 9.0
@@ -186,7 +192,7 @@ def build_tool_jig_mesh(
             theta_start=0.5 * np.pi,
             theta_end=1.5 * np.pi,
             radius=radius,
-            n_layers=n_layers,
+            n_layers=cap_radial_layers,
             mode=mode,
             bounds=(0.0, 5.0, 0.0, height),
             cap_subdivisions_per_side=cap_subdivisions_per_side,
@@ -199,26 +205,26 @@ def build_tool_jig_mesh(
             theta_start=-0.5 * np.pi,
             theta_end=0.5 * np.pi,
             radius=radius,
-            n_layers=n_layers,
+            n_layers=cap_radial_layers,
             mode=mode,
             bounds=(20.0, length, 0.0, height),
             cap_subdivisions_per_side=cap_subdivisions_per_side,
             radial_power=radial_power,
         )
 
-        target_h = 2.5 / n_layers
+        target_h = 2.5 / cap_radial_layers
         x_values = uniform_interval_by_size(5.0, 20.0, target_h)
         add_rect_grid(
             add_node=add_node,
             elements=elements,
             x_values=x_values,
-            y_values=graded_interval(6.5, 9.0, n_layers, radial_power, cluster="start"),
+            y_values=graded_interval(6.5, 9.0, cap_radial_layers, radial_power, cluster="start"),
         )
         add_rect_grid(
             add_node=add_node,
             elements=elements,
             x_values=x_values,
-            y_values=graded_interval(0.0, 2.5, n_layers, radial_power, cluster="end"),
+            y_values=graded_interval(0.0, 2.5, cap_radial_layers, radial_power, cluster="end"),
         )
 
     used = sorted({node for element in elements for node in element.conn})
@@ -232,7 +238,8 @@ def build_tool_jig_mesh(
         nodes=compact_nodes,
         elements=compact_elements,
         metadata={
-            "mode": mode,
+            "mode": requested_mode,
+            "transition_mode": mode,
             "N": n_layers,
             "length": length,
             "height": height,
@@ -240,6 +247,7 @@ def build_tool_jig_mesh(
             "q": 20.0,
             "thickness": 0.01,
             "cap_subdivisions_per_side": cap_subdivisions_per_side,
+            "cap_radial_layers": cap_radial_layers,
             "x_divisions_multiplier": x_divisions_multiplier,
             "radial_power": radial_power,
         },
@@ -266,7 +274,7 @@ def add_cap_region(
         n_layers,
         bounds,
         cap_subdivisions_per_side,
-        include_midpoints=mode in {"t5", "t6"},
+        include_midpoints=mode in {"t6", "t6r"},
     )
     theta_count = len(theta_values) - 1
     grid: list[list[int]] = []
@@ -294,17 +302,19 @@ def add_cap_region(
             )
         first_layer = 1
     elif mode == "t5":
-        for j in range(0, theta_count, 2):
-            angle = float(theta_values[j + 2] - theta_values[j])
+        for j in range(theta_count):
+            theta_mid = 0.5 * (theta_values[j] + theta_values[j + 1])
+            mid_node = add_node(center + radius * np.array([np.cos(theta_mid), np.sin(theta_mid)]))
+            angle = float(theta_values[j + 1] - theta_values[j])
             elements.append(
                 Element(
                     "T5",
                     (
                         grid[0][j],
+                        mid_node,
                         grid[0][j + 1],
-                        grid[0][j + 2],
                         grid[1][j],
-                        grid[1][j + 2],
+                        grid[1][j + 1],
                     ),
                     angle,
                 )
@@ -1531,7 +1541,7 @@ def circle_center(points: np.ndarray) -> np.ndarray:
 
 def draw_mesh_pair(q4_mesh: MixedMesh, hybrid_mesh: MixedMesh, stem: Path) -> None:
     fig, axes = plt.subplots(1, 2, figsize=(10.2, 3.4), constrained_layout=True)
-    for ax, mesh, title in zip(axes, [q4_mesh, hybrid_mesh], ["all-Q4", "Q4 + local trig-transition"]):
+    for ax, mesh, title in zip(axes, [q4_mesh, hybrid_mesh], ["all-Q4", "Q4 + local C5-transition"]):
         ax.set_aspect("equal")
         ax.axis("off")
         ax.set_title(title, fontsize=10)
@@ -1564,7 +1574,7 @@ def draw_stress_pair(
     vmax = np.percentile(values, 96.0)
     fig, axes = plt.subplots(1, 2, figsize=(10.2, 3.4), constrained_layout=True)
     collection = None
-    for ax, mesh, u, title in zip(axes, [q4_mesh, hybrid_mesh], [q4_u, hybrid_u], ["all-Q4", "Q4 + local trig-transition"]):
+    for ax, mesh, u, title in zip(axes, [q4_mesh, hybrid_mesh], [q4_u, hybrid_u], ["all-Q4", "Q4 + local C5-transition"]):
         patches = []
         colors = []
         for element in mesh.elements:
@@ -1600,14 +1610,14 @@ def write_latex(rows: list[dict[str, float | int | str | np.ndarray]], path: Pat
     lines = [
         r"\begin{tabular}{llrrrrrr}",
         r"\hline",
-        r"$\nu$ & Mesh & $N$ & DOF & T6 elems. & $u_A$ & $v_A$ & Energy \\",
+        r"$\nu$ & Mesh & $N$ & DOF & C5 elems. & $u_A$ & $v_A$ & Energy \\",
         r"\hline",
     ]
     for row in rows:
         name = str(row["mesh"]).replace("_", r"\_")
         lines.append(
             f"{float(row['nu']):.1f} & {name} & {int(row['N'])} & {int(row['dofs'])} & "
-            f"{int(row['transition_elements'])} & {float(row['u_A']):.3e} & "
+            f"{int(row['transition5_elements'])} & {float(row['u_A']):.3e} & "
             f"{float(row['v_A']):.3e} & {float(row['strain_energy']):.3e} \\\\"
         )
     lines.extend([r"\hline", r"\end{tabular}", ""])

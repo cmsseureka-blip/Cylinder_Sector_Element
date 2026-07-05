@@ -44,7 +44,7 @@ def main() -> None:
     stored = {}
     material = PlaneStressMaterial(young_modulus=2.0e11, poisson_ratio=0.3)
     for profile in PROFILES:
-        for n_layers in (2, 4, 8):
+        for n_layers in (1, 2, 4, 8):
             for mode in ("all_q4", "hybrid"):
                 mesh = build_tool_jig_mesh(
                     mode=mode,
@@ -140,7 +140,7 @@ def add_reference_errors(
     rows: list[dict[str, float | int | str]],
     reference_rows: list[dict[str, float | int | str]],
 ) -> None:
-    reference = next(row for row in reference_rows if row["mesh"] == "hybrid")
+    reference = next(row for row in reference_rows if row["mesh"] in {"hybrid", "t6"})
     ref_v = abs(float(reference["v_A"]))
     ref_energy = float(reference["strain_energy"])
     ref_vm = float(reference["max_von_mises"])

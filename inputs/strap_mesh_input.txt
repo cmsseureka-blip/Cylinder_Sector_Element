@@ -1,0 +1,19 @@
+# Input file for the strap-plate mesh figures and comparison scripts.
+# Format:
+#   key = value
+# Repeated keys are allowed for level lists.
+#
+# topology_segments controls the small conceptual N-segment figure.
+# Here N=2 means the semicircular cap is split into two curved sectors.
+topology_segments = 2
+
+# Mesh figure levels: label, N, target_h
+# The first row is visual only; it is intentionally coarse.
+mesh_level = very coarse visual, 2, 0.014
+mesh_level = N=4, 4, 0.01
+
+# Numerical comparison levels: label, N, target_h
+# Do not include the very coarse visual level here unless it is only diagnostic.
+solve_level = coarse, 4, 0.01
+solve_level = medium, 6, 0.005
+solve_level = reference, 9, 0.0033333333333333335

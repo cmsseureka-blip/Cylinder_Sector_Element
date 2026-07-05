@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "plate-element"
 version = "0.1.0"
-description = "Small educational plane stress FEM implementation for disk meshes"
+description = "DS4/AS6 trigonometric sector element utilities for 2D circular-domain FEM examples"
 requires-python = ">=3.9"
 dependencies = [
   "numpy",

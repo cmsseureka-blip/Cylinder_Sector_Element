@@ -472,7 +472,7 @@ def draw_tool_uniform_cut_cell_focus(
         draw_tool_mesh_panel(
             ax,
             mesh,
-            title=f"Uniform Q4 + C4/C5/C6, N={n_layers}",
+            title=f"Uniform Q4 + local cells, N={n_layers}",
             xlim=(-0.3, 25.3),
             ylim=(-0.3, 9.3),
         )

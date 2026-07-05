@@ -1,0 +1,32 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Run public AS6 Lame example",
+      "type": "python",
+      "request": "launch",
+      "program": "${workspaceFolder}/examples/run_public_as6_lame.py",
+      "console": "integratedTerminal",
+      "cwd": "${workspaceFolder}",
+      "args": [
+        "--input",
+        "${workspaceFolder}/inputs/public_as6_lame_quarter_annulus.txt"
+      ],
+      "justMyCode": true
+    },
+    {
+      "name": "Run unit tests",
+      "type": "python",
+      "request": "launch",
+      "module": "unittest",
+      "console": "integratedTerminal",
+      "cwd": "${workspaceFolder}",
+      "args": [
+        "discover",
+        "-s",
+        "tests"
+      ],
+      "justMyCode": true
+    }
+  ]
+}

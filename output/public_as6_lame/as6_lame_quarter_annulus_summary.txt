@@ -1,0 +1,30 @@
+Public AS6 Lame annulus example
+
+Input
+-----
+angular_divisions = 2
+element = AS6
+inner_pressure = 1.0e6
+inner_radius = 0.5
+name = as6_lame_quarter_annulus
+outer_radius = 1.0
+output_dir = output/public_as6_lame
+poisson_ratio = 0.30
+radial_divisions = 2
+theta_end_deg = 90.0
+theta_start_deg = 0.0
+thickness = 1.0
+young_modulus = 210.0e9
+
+Summary
+-------
+name                                : as6_lame_quarter_annulus
+element                             : AS6
+nodes                               : 15
+elements                            : 4
+dofs                                : 30
+stiffness_nnz                       : 476
+max_displacement                    : 4.546865e-06
+outer_radial_displacement_mean      : 3.106766e-06
+outer_radial_displacement_exact     : 3.174603e-06
+outer_radial_displacement_error     : 2.136878e-02

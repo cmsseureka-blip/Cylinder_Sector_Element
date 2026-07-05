@@ -7,6 +7,7 @@ from typing import Callable
 
 import matplotlib.pyplot as plt
 import numpy as np
+from matplotlib.ticker import LogLocator, NullFormatter
 from numpy.polynomial.legendre import leggauss
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -451,6 +452,9 @@ def save_comparison_plot(rows: list[dict[str, float | int | str]], out_base: Pat
         ax.set_xlabel("DOF")
         ax.set_ylabel(ylabel)
         format_log_axes(ax)
+        ax.xaxis.set_major_locator(LogLocator(base=10.0, numticks=4))
+        ax.xaxis.set_minor_formatter(NullFormatter())
+        ax.tick_params(axis="x", labelsize=8)
     axes[0].legend(frameon=False, loc="best")
     fig.suptitle(title, fontsize=11)
     save_figure(fig, out_base)

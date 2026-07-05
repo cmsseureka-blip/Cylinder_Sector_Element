@@ -1,0 +1,6 @@
+input = inputs\strap_full_n16_node_connectivity_input.txt
+overall_status = PASS
+
+mesh, status, nodes, elements, missing_refs, unused_nodes, duplicate_coordinates, meta_node_mismatch, meta_element_mismatch, meta_kind_mismatch, repeated_element_nodes, unknown, wrong_arity, over, free, hanging
+strap_full_swept_q4_n16, PASS, 1374, 1184, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 384, 0
+strap_full_hybrid_as6_c5_n16, PASS, 1566, 1184, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 576, 0

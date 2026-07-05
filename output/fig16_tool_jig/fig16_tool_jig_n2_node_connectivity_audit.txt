@@ -1,0 +1,7 @@
+Fig. 16 tool-jig N=2 node/connectivity export
+all_q4: PASS
+  nodes=280, elements=224, kinds={'Q4': 224}
+  bad_refs=0, repeats=0, unknown=0, wrong_arity=0, over_edges=0, hanging_edges=0
+hybrid_t5: PASS
+  nodes=288, elements=224, kinds={'T5': 8, 'Q4': 216}
+  bad_refs=0, repeats=0, unknown=0, wrong_arity=0, over_edges=0, hanging_edges=0
